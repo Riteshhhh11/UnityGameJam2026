@@ -89,6 +89,7 @@ namespace LuckyNumber
 
         public void BeginGeneration()
         {
+            Debug.Log("[RUN] Begin Generation Entered");
             if (Run.Phase != RunPhase.CardSelect)
             {
                 return;
@@ -106,7 +107,8 @@ namespace LuckyNumber
         }
 
         public void BeginPreparation()
-        {
+        {   Debug.Log("[RUN] Preparation Entered");
+
             if (Run.Phase != RunPhase.Generate)
             {
                 return;
@@ -183,7 +185,7 @@ namespace LuckyNumber
                 }
             }
             
-            int elapsedCreepMinutes = Mathf.Max(0, Mathf.FloorToInt(Run.offeringsSubmitted / 60f));
+            int elapsedCreepMinutes = Mathf.Max(0, Mathf.FloorToInt((Run.ElapsedSeconds - HauntingTime) / 60f));
 
             while (_creepMinutesProcessed < elapsedCreepMinutes)
             {
@@ -259,7 +261,7 @@ namespace LuckyNumber
         [ContextMenu("DEBUG/Start Preparation")]
         private void DebugStartPreparation()
         {
-            if (Application.isPlaying)
+            if (!Application.isPlaying)
             {
                 return;
             }
