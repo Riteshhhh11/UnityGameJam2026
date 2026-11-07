@@ -8,7 +8,9 @@ namespace LuckyNumber
     {
         public static event Action <RunPhase> PhaseChanged;
         public static event Action <RunState> RunGenerated;
+        public static event Action<RunState> CardsChosen;
         public static event Action <RunEnding> RunEnded;
+
 
         public static event Action PreparationWarning;
         public static event Action GhostAwakened;
@@ -32,6 +34,7 @@ namespace LuckyNumber
         public static void RaisePlayerCaught() => PlayerCaught?.Invoke();
         public static void RaiseExorcismComplete() => ExorcismComplete?.Invoke();
         public static void RaiseEscapeComplete() => EscapeComplete?.Invoke();
+        public static void RaiseCardsChosen(RunState state) => CardsChosen?.Invoke(state);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetEvents()
@@ -50,6 +53,8 @@ namespace LuckyNumber
             PlayerCaught = null;
             ExorcismComplete = null;
             EscapeComplete = null;
+            
+            CardsChosen = null;
         }
     }
 }

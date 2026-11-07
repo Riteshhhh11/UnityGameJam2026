@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace LuckyNumber
 {        
-    [CreateAssetMenu(fileName = "MinorCard",  menuName = "Lucky Number/Tarot/ Minor Card")]
+    [CreateAssetMenu(fileName = "MinorCard",  menuName = "Lucky Number/Tarot/Minor Card")]
     
     public class MinorCardDef : ScriptableObject
     {

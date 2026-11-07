@@ -257,7 +257,35 @@ namespace LuckyNumber
 
             Debug.Log($"[Run] Ending: {ending}");
         }
-    #if UNITY_EDITOR
+
+        public bool CompleteCardSelection(int luckyNumber, MinorSuit suit, string majorCardId)
+        {
+            if (Run == null || Run.Phase != RunPhase.CardSelect)
+            {
+                return false;
+            }
+
+            if (luckyNumber < 1 || luckyNumber > 9 || suit == MinorSuit.None || string.IsNullOrWhiteSpace(majorCardId))
+            {
+                Debug.LogError($"[Run] Invalid card selection: {luckyNumber}, {suit}, {majorCardId}");
+                return false;
+            }
+
+            Run.luckyNumber = luckyNumber;
+            Run.selectedSuit = suit;
+            Run.majorCardID = majorCardId;
+            Run.majorOutcome = FateOutcome.Unrolled;
+            
+            BeginGeneration();
+            
+            // Fired after entering Generate so the future RunGenerator receives the correct phase
+            
+            GameEvents.RaiseCardsChosen(Run);
+            Debug.Log($"[Run] Cards chosen: {luckyNumber}, {suit}, {majorCardId}");
+            return true;
+        }
+    
+#if UNITY_EDITOR
         [ContextMenu("DEBUG/Start Preparation")]
         private void DebugStartPreparation()
         {
