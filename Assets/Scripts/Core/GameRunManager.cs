@@ -293,8 +293,16 @@ namespace LuckyNumber
             {
                 return;
             }
-            BeginGeneration();
-            BeginPreparation();
+
+            if (Run.Phase == RunPhase.CardSelect)
+            {
+                BeginGeneration();
+            }
+
+            if (Run.Phase == RunPhase.Generate)
+            {
+                BeginPreparation();
+            }
         }
 
         [ContextMenu("DEBUG/Jump to 04:29")]
