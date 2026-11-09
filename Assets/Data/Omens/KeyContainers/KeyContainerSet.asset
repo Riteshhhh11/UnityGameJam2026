@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 914156786aeed734dbdff817c6627b86, type: 3}
+  m_Name: KeyContainerSet
+  m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.KeyContainerSet
+  containers:
+  - containerId: 0
+    containerName: 'CoatPocket            '
+    roomId: Entry
+  - containerId: 1
+    containerName: 'ConsoleDrawer         '
+    roomId: Entry
+  - containerId: 2
+    containerName: 'DeskDrawer            '
+    roomId: Study
+  - containerId: 3
+    containerName: 'Cabinet               '
+    roomId: Study
+  - containerId: 4
+    containerName: 'Sideboard             '
+    roomId: Dining
+  - containerId: 5
+    containerName: Vase
+    roomId: Dining
+  - containerId: 6
+    containerName: 'KitchenTin            '
+    roomId: Kitchen
+  - containerId: 7
+    containerName: 'CutleryDrawer         '
+    roomId: Kitchen
+  - containerId: 8
+    containerName: 'BedsideDrawer         '
+    roomId: Bedroom
+  - containerId: 9
+    containerName: 'WardrobePocket        '
+    roomId: Bedroom
+  - containerId: 10
+    containerName: PianoBench
+    roomId: Library
+  - containerId: 11
+    containerName: 'Toolbox               '
+    roomId: Basement

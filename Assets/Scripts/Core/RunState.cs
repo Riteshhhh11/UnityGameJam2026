@@ -64,6 +64,7 @@ namespace LuckyNumber
         public int[] validOmenIds = new int[0];
         public int[] itemCounts = new int[0];
         public CountPresentation[] itemPresentation = new CountPresentation[0];
+        public int[] echoOmenIds = new int[0];
         public int keyContainerID = -1;
         public FateOutcome majorOutcome = FateOutcome.Unrolled;
 
