@@ -32,6 +32,7 @@ namespace LuckyNumber
         [SerializeField] private float rotationSensitivity = 0.2f;
         private float _inspectYaw;
         private float _inspectPitch;
+        private float _inspectionBaseDistance;
 
         public int OmenId => omenId;
         public OmenState State { get; private set; }
@@ -51,6 +52,21 @@ namespace LuckyNumber
         private Vector3 _originPosition;
         private Quaternion _originRotation;
         private Vector3 _originScale;
+        
+        [Header("Inventory")]
+        [SerializeField] private Sprite inventoryIcon;
+        public Sprite InventoryIcon => inventoryIcon;
+        public bool IsCollected => _collected;
+
+        private Vector3 _sceneOriginPosition;
+        private Quaternion _sceneOriginRotation;
+
+        private void Awake()
+        {
+            // Store the original scene position and rotation for returning the item to its original state
+            _sceneOriginPosition = transform.position;
+            _sceneOriginRotation = transform.rotation;
+        }
 
         private void OnEnable()
         {
@@ -96,7 +112,7 @@ namespace LuckyNumber
             _hasBeenInspected = false;
             _collected = false;
             State = OmenState.Dormant;
-            
+            transform.SetPositionAndRotation(_sceneOriginPosition, _sceneOriginRotation);
             itemVisualRoot.SetActive(true);
             if (interationCollider != null)
             {
@@ -158,7 +174,8 @@ namespace LuckyNumber
             _originScale = item.localScale;
             
             item.SetParent(PlayerCamera.transform, false);
-            item.localPosition = new Vector3(0, 0, 2f);
+            _inspectionBaseDistance = 2f;
+            item.localPosition = new Vector3(0, 0, _inspectionBaseDistance);
             _inspectYaw = 0f;
             _inspectPitch = 0f;
             item.localRotation = Quaternion.identity;
@@ -185,12 +202,18 @@ namespace LuckyNumber
         public void SetZoom(float zoom)
         {
             if (!_viewOpen)
-            {
                 return;
-            }
 
-            float distance = Mathf.Lerp(0.5f, 0.5f / 1.5f, Mathf.Clamp01(zoom));
-            itemVisualRoot.transform.localPosition = new Vector3(0, 0, distance);
+            float clampedZoom = Mathf.Clamp01(zoom);
+
+            float distance = Mathf.Lerp(
+                _inspectionBaseDistance,
+                _inspectionBaseDistance / 1.5f,
+                clampedZoom
+            );
+
+            itemVisualRoot.transform.localPosition =
+                new Vector3(0f, 0f, distance);
         }
         public void MarkCollected()
         {
@@ -208,6 +231,11 @@ namespace LuckyNumber
 
         public void ReturnToOrigin()
         {
+            if (_viewOpen)
+            {
+                EndInspection();
+            }
+            transform.SetPositionAndRotation(_sceneOriginPosition, _sceneOriginRotation); 
             _collected = false;
             State = OmenState.Revealed;
             itemVisualRoot.SetActive(true);
@@ -260,6 +288,10 @@ namespace LuckyNumber
             item.localPosition = _originPosition;
             item.localRotation = _originRotation;
             item.localScale = _originScale;
+            if (_collected)
+            {
+                itemVisualRoot.SetActive(false);
+            }
             _viewOpen = false;
             State = _collected ? OmenState.Emptied : OmenState.Revealed;
         }
@@ -277,6 +309,62 @@ namespace LuckyNumber
             }
             return result.ToString();
         }
+        
+        public bool BeginInventoryInspection(Camera playerCamera)
+        {
+            _inspectionBaseDistance = 2f;
+            if (!_configured || !_collected ||
+                _viewOpen || playerCamera == null)
+            {
+                return false;
+            }
+            itemVisualRoot.SetActive(true);
+
+            Transform item = itemVisualRoot.transform;
+            
+            _originParent = item.parent;
+            _originPosition = item.localPosition;
+            _originRotation = item.localRotation;
+            _originScale = item.localScale;
+            
+            item.SetParent(playerCamera.transform, false);
+            
+            item.localPosition = new Vector3(0f, 0f, _inspectionBaseDistance); 
+            item.localRotation = Quaternion.identity;
+            item.localScale = _originScale;
+            
+            motifText.enabled = true;
+
+            _inspectYaw = 0f;
+            _inspectPitch = 0f;
+            _viewOpen = true;
+            Debug.Log(
+                $"[INVENTORY] Inspecting held omen {omenId}");
+            return true;
+        }
+
+        public bool DropAt(Vector3 worldPos)
+        {
+            if (!_collected)
+            {
+                return false;
+            }
+
+            if (_viewOpen)
+            {
+                EndInspection();
+            }
+            transform.position = worldPos;
+            _collected = false;
+            State = OmenState.Revealed;
+            
+            itemVisualRoot.SetActive(true);
+            if(interationCollider != null)
+            {
+                interationCollider.enabled = true;
+            }
+            Debug.Log($"[OMEN {omenId}] Dropped into world.");
+            return true;
+        }
     }
-   
 }

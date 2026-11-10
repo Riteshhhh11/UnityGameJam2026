@@ -19,9 +19,8 @@ namespace LuckyNumber
         public static event Action GhostAwakened;
         public static event Action InactivityCheckDue;
         public static event Action TimeCreepTick;
-        
+        public static event Action InventoryChanged;
         public static event Action <bool> InspectionViewChanged;
-
         public static event Action PlayerCaught;
         public static event Action ExorcismComplete;
         public static event Action EscapeComplete;
@@ -41,6 +40,7 @@ namespace LuckyNumber
         public static void RaiseOmenSensed(int id) => OmenSensed?.Invoke(id);
         public static void RaiseOmenFirstInspected(int id) => OmenFirstInspected?.Invoke(id);
         public static void RaiseItemCollected(int id) => ItemCollected?.Invoke(id);
+        public static void RaiseInventoryChanged() => InventoryChanged?.Invoke();
         
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetEvents()
@@ -64,6 +64,7 @@ namespace LuckyNumber
             ItemCollected = null;
             
             CardsChosen = null;
+            InventoryChanged = null;
         }
     }
 }
