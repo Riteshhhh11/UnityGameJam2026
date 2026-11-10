@@ -1,9 +1,6 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 using TMPro;
 using System.Text;
-using TMPro.EditorUtilities;
-using UnityEditor;
 
 namespace LuckyNumber
 {
@@ -29,6 +26,7 @@ namespace LuckyNumber
         
         [Header("Existing Scene Objects")]
         [SerializeField] private GameObject itemVisualRoot;
+        [SerializeField] private Collider interationCollider;
         [SerializeField] private TMP_Text motifText;
 
         public int OmenId => omenId;
@@ -96,6 +94,10 @@ namespace LuckyNumber
             State = OmenState.Dormant;
             
             itemVisualRoot.SetActive(true);
+            if (interationCollider != null)
+            {
+                interationCollider.enabled = true;
+            }
         }
 
         public void PlayerEntered()
@@ -146,13 +148,13 @@ namespace LuckyNumber
             }
             Transform item = itemVisualRoot.transform;
 
-            _originPosition = item.parent.localPosition;
+            _originParent = item.parent;
             _originPosition = item.localPosition;
             _originRotation = item.localRotation;
             _originScale = item.localScale;
             
             item.SetParent(PlayerCamera.transform, false);
-            item.localPosition = new Vector3(0, 0, 0.5f);
+            item.localPosition = new Vector3(0, 0, 2f);
             item.localRotation = Quaternion.identity;
             item.localScale = _originScale;
             motifText.enabled = true;
@@ -187,6 +189,10 @@ namespace LuckyNumber
             
             //Storing the original scene object
             itemVisualRoot.SetActive(false);
+            if (interationCollider != null)
+            {
+                interationCollider.enabled = false;
+            }
         }
 
         public void ReturnToOrigin()
@@ -194,6 +200,10 @@ namespace LuckyNumber
             _collected = false;
             State = OmenState.Revealed;
             itemVisualRoot.SetActive(true);
+            if(interationCollider != null)
+            {
+                interationCollider.enabled = true;
+            }
         }
 
         private static string BuildMotif(int count, CountPresentation presentation)

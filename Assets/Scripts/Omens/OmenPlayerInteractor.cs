@@ -1,8 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using StarterAssets;
 using TMPro;
-using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 namespace LuckyNumber
@@ -165,7 +163,7 @@ namespace LuckyNumber
                 return;
             }
 
-            if (Keyboard.current.eKey.isPressed)
+            if (!Keyboard.current.eKey.isPressed)
             {
                 _holdProgress = 0f;
                 return;
@@ -288,7 +286,8 @@ namespace LuckyNumber
         
         private void OnPhaseChanged(RunPhase phase)
         {
-            if (phase != RunPhase.Ending && phase != RunPhase.CardSelect)
+            if (phase == RunPhase.Ending ||
+                phase == RunPhase.CardSelect)
             {
                 CloseInspection();
             }
