@@ -1,5 +1,6 @@
 //Stores the information belonging to a single game run
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -67,6 +68,7 @@ namespace LuckyNumber
         public int[] echoOmenIds = new int[0];
         public int keyContainerID = -1;
         public FateOutcome majorOutcome = FateOutcome.Unrolled;
+        public List<int> collectedOmenIds = new List<int>();
 
         //Game Progression
         [FormerlySerializedAs("OfferingSubmitted")]

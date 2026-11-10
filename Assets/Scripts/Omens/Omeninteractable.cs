@@ -1,0 +1,261 @@
+﻿using System;
+using UnityEngine;
+using TMPro;
+using System.Text;
+using TMPro.EditorUtilities;
+using UnityEditor;
+
+namespace LuckyNumber
+{
+    public enum OmenState
+    {
+        Dormant,
+        Sensed,
+        Inspecting,
+        Revealed,
+        Emptied
+    }
+
+    public class OmenInteractable : MonoBehaviour
+    {
+        [Header("Identity")]
+        [Range(0,8)]
+        [SerializeField] private int omenId;
+        
+        [SerializeField] private OmenArchetype archetype;
+        
+        [TextArea]
+        [SerializeField] private string itemDescription;
+        
+        [Header("Existing Scene Objects")]
+        [SerializeField] private GameObject itemVisualRoot;
+        [SerializeField] private TMP_Text motifText;
+
+        public int OmenId => omenId;
+        public OmenState State { get; private set; }
+        public bool HasBeenInspected => _hasBeenInspected;
+        public bool Caninspect => _configured && !_collected && State != OmenState.Inspecting;
+        public string Description => itemDescription;
+
+        private int _count;
+        private CountPresentation _presentation;
+        
+        private bool _configured;
+        private bool _hasBeenInspected;
+        private bool _collected;
+        private bool _viewOpen;
+        
+        private Transform _originParent;
+        private Vector3 _originPosition;
+        private Quaternion _originRotation;
+        private Vector3 _originScale;
+
+        private void OnEnable()
+        {
+            GameEvents.RunGenerated += Configure;
+        }
+
+        private void Start()
+        {
+            RunState run = GameRunManager.Run;
+            if (run != null && run.itemCounts != null && run.itemCounts.Length == 9)
+            {
+                Configure(run);
+            }
+        }
+        private void OnDisable()
+        {
+            GameEvents.RunGenerated -= Configure;
+        }
+
+        private void Configure(RunState run)
+        {
+            if (archetype == null ||
+                archetype.OmenId != omenId ||
+                itemVisualRoot == null ||
+                motifText == null ||
+                run.itemCounts == null ||
+                run.itemCounts.Length != 9 ||
+                run.itemPresentation == null ||
+                run.itemPresentation.Length != 9)
+            {
+                Debug.LogError(
+                    $"[OMEN {omenId}] Invalid configuration.");
+                return;
+            }
+
+            _count = run.itemCounts[omenId];
+            _presentation = run.itemPresentation[omenId];
+
+            motifText.text = BuildMotif(_count, _presentation);
+            motifText.enabled = false;
+
+            _configured = true;
+            _hasBeenInspected = false;
+            _collected = false;
+            State = OmenState.Dormant;
+            
+            itemVisualRoot.SetActive(true);
+        }
+
+        public void PlayerEntered()
+        {
+            if (!Caninspect)
+            {
+                return;
+            }
+
+            if (State == OmenState.Dormant)
+            {
+                State = OmenState.Sensed;
+                GameEvents.RaiseOmenSensed(omenId);
+            }
+        }
+
+        public void PlayerLeft()
+        {
+            if (State == OmenState.Sensed)
+            {
+                State = OmenState.Dormant;
+            }
+        }
+
+        public bool BeginInspection(Camera PlayerCamera)
+        {
+            if(!Caninspect || PlayerCamera == null)
+            {
+                return false;
+            }
+            State = OmenState.Inspecting;
+            if (!_hasBeenInspected)
+            {
+                _hasBeenInspected = true;
+                if (GameRunManager.Run != null)
+                {
+                    GameRunManager.Run.omensInspected++;
+                }
+                GameEvents.RaiseOmenFirstInspected(omenId);
+                Debug.Log(
+                    $"[OMEN {omenId}] First inspection. " +
+                    "+5 Threat event published.");
+            }
+            else
+            {
+                Debug.Log(
+                    $"[OMEN {omenId}] Reinspection is free.");
+            }
+            Transform item = itemVisualRoot.transform;
+
+            _originPosition = item.parent.localPosition;
+            _originPosition = item.localPosition;
+            _originRotation = item.localRotation;
+            _originScale = item.localScale;
+            
+            item.SetParent(PlayerCamera.transform, false);
+            item.localPosition = new Vector3(0, 0, 0.5f);
+            item.localRotation = Quaternion.identity;
+            item.localScale = _originScale;
+            motifText.enabled = true;
+            _viewOpen = true;
+            return true;
+        }
+
+        public void RotateItem(Vector2 mouseDelta)
+        {
+            if (!_viewOpen)
+            {
+                return;
+            }
+            itemVisualRoot.transform.Rotate(-mouseDelta.y * 0.25f, mouseDelta.x * 0.25f, 0, Space.Self);
+        }
+
+        public void SetZoom(float zoom)
+        {
+            if (!_viewOpen)
+            {
+                return;
+            }
+
+            float distance = Mathf.Lerp(0.5f, 0.5f / 1.5f, Mathf.Clamp01(zoom));
+            itemVisualRoot.transform.localPosition = new Vector3(0, 0, distance);
+        }
+        public void MarkCollected()
+        {
+            EndInspection();
+            _collected = true;
+            State = OmenState.Emptied;
+            
+            //Storing the original scene object
+            itemVisualRoot.SetActive(false);
+        }
+
+        public void ReturnToOrigin()
+        {
+            _collected = false;
+            State = OmenState.Revealed;
+            itemVisualRoot.SetActive(true);
+        }
+
+        private static string BuildMotif(int count, CountPresentation presentation)
+        {
+            switch (presentation)
+            {
+                case CountPresentation.Roman:
+                    string[] roman =
+                    {
+                        "", "I", "II", "III", "IV",
+                        "V", "VI", "VII", "VIII", "IX"
+                    };
+                    return roman[count];
+                
+                    case  CountPresentation.Tally:
+                {
+                    StringBuilder tally = new StringBuilder();
+
+                    for (int i = 0; i < count / 5; i++)
+                        tally.Append("||||/ ");
+
+                    tally.Append('|', count % 5);
+                    return tally.ToString().Trim();
+                }
+                case CountPresentation.Pips:
+                    return RepeatedMotif("●", count);
+                
+                default:
+                    return RepeatedMotif("|", count);
+            }
+        }
+        
+        public void EndInspection()
+        {
+            if (!_viewOpen)
+            {
+                return;
+            }
+
+            Transform item = itemVisualRoot.transform;
+            
+            item.SetParent(_originParent, false);
+            item.localPosition = _originPosition;
+            item.localRotation = _originRotation;
+            item.localScale = _originScale;
+            _viewOpen = false;
+            State = _collected ? OmenState.Emptied : OmenState.Revealed;
+        }
+
+        private static string RepeatedMotif(string symbol, int count)
+        {
+            StringBuilder result = new StringBuilder();
+            for (int i = 0; i < count; i++)
+            {
+                if (i > 0)
+                {
+                    result.Append(i % 3 == 0 ? "\n" : "");
+                }
+                result.Append(symbol);
+            }
+            return result.ToString();
+        }
+    }
+   
+}
