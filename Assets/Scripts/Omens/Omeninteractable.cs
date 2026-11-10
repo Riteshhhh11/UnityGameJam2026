@@ -29,6 +29,10 @@ namespace LuckyNumber
         [SerializeField] private Collider interationCollider;
         [SerializeField] private TMP_Text motifText;
 
+        [SerializeField] private float rotationSensitivity = 0.2f;
+        private float _inspectYaw;
+        private float _inspectPitch;
+
         public int OmenId => omenId;
         public OmenState State { get; private set; }
         public bool HasBeenInspected => _hasBeenInspected;
@@ -155,6 +159,8 @@ namespace LuckyNumber
             
             item.SetParent(PlayerCamera.transform, false);
             item.localPosition = new Vector3(0, 0, 2f);
+            _inspectYaw = 0f;
+            _inspectPitch = 0f;
             item.localRotation = Quaternion.identity;
             item.localScale = _originScale;
             motifText.enabled = true;
@@ -168,7 +174,12 @@ namespace LuckyNumber
             {
                 return;
             }
-            itemVisualRoot.transform.Rotate(-mouseDelta.y * 0.25f, mouseDelta.x * 0.25f, 0, Space.Self);
+            _inspectYaw += mouseDelta.x * rotationSensitivity;
+            _inspectPitch -= mouseDelta.y * rotationSensitivity;
+            //_inspectPitch = Mathf.Clamp(_inspectPitch, -85f, 85f);
+            Quaternion horizontalRotation = Quaternion.AngleAxis(_inspectYaw, Vector3.up);
+            Quaternion verticalRotation = Quaternion.AngleAxis(_inspectPitch, Vector3.right);
+            itemVisualRoot.transform.localRotation = horizontalRotation * verticalRotation;
         }
 
         public void SetZoom(float zoom)
