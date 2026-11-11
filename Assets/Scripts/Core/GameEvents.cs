@@ -8,14 +8,17 @@ namespace LuckyNumber
     {
         public static event Action <RunPhase> PhaseChanged;
         public static event Action <RunState> RunGenerated;
-        public static event Action<RunState> CardsChosen;
+        public static event Action <RunState> CardsChosen;
         public static event Action <RunEnding> RunEnded;
-        public static event Action<int> OmenSensed;
-        public static event Action<int> OmenFirstInspected;
-        public static event Action<int> ItemCollected;
-        public static event Action<int> OfferingAccepted;
-        public static event Action<int, bool, int> OfferingRejected;
-        public static event Action RitualReady;
+        public static event Action <int> OmenSensed;
+        public static event Action <int> OmenFirstInspected;
+        public static event Action <int> ItemCollected;
+        public static event Action <int> OfferingAccepted;
+        public static event Action <bool> InspectionViewChanged;
+        public static event Action <int, bool, int> OfferingRejected;
+        public static event Action <int, int, ThreatSource> ThreatChanged;
+        public static event Action<int> WrathStarted;
+        public static event Action<FateOutcome> FateResolved;
 
 
         public static event Action PreparationWarning;
@@ -23,10 +26,13 @@ namespace LuckyNumber
         public static event Action InactivityCheckDue;
         public static event Action TimeCreepTick;
         public static event Action InventoryChanged;
-        public static event Action <bool> InspectionViewChanged;
         public static event Action PlayerCaught;
         public static event Action ExorcismComplete;
         public static event Action EscapeComplete;
+        public static event Action RitualReady;
+        public static event Action WrathEnded;
+
+
         
         public static void RaisePhaseChanged(RunPhase phase) => PhaseChanged?.Invoke(phase);
         public static void RaiseRunGenerated(RunState state) => RunGenerated?.Invoke(state);
@@ -47,6 +53,11 @@ namespace LuckyNumber
         public static void RaiseOfferingAccepted(int omenId) => OfferingAccepted?.Invoke(omenId);
         public static void RaiseOfferingRejected(int omenId, bool firstTime, int streak) => OfferingRejected?.Invoke(omenId, firstTime, streak);
         public static void RaiseRitualReady()=> RitualReady?.Invoke();
+
+        public static void RaiseThreatChanged(int total, int delta, ThreatSource source) => ThreatChanged?.Invoke(total, delta, source);
+        public static void RaiseWrathStarted(int tier) => WrathStarted?.Invoke(tier);
+        public static void RaiseWrathEnded() => WrathEnded?.Invoke();
+        public static void RaiseFateResolved(FateOutcome outcome) => FateResolved?.Invoke(outcome);
         
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetEvents()
@@ -75,6 +86,12 @@ namespace LuckyNumber
             OfferingAccepted = null;
             OfferingRejected = null;
             RitualReady = null;
+            
+            ThreatChanged = null;
+            WrathStarted = null;
+            WrathEnded = null;
+            FateResolved = null;
+            
         }
     }
 }
