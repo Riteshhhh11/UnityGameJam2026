@@ -13,6 +13,9 @@ namespace LuckyNumber
         public static event Action<int> OmenSensed;
         public static event Action<int> OmenFirstInspected;
         public static event Action<int> ItemCollected;
+        public static event Action<int> OfferingAccepted;
+        public static event Action<int, bool, int> OfferingRejected;
+        public static event Action RitualReady;
 
 
         public static event Action PreparationWarning;
@@ -41,6 +44,9 @@ namespace LuckyNumber
         public static void RaiseOmenFirstInspected(int id) => OmenFirstInspected?.Invoke(id);
         public static void RaiseItemCollected(int id) => ItemCollected?.Invoke(id);
         public static void RaiseInventoryChanged() => InventoryChanged?.Invoke();
+        public static void RaiseOfferingAccepted(int omenId) => OfferingAccepted?.Invoke(omenId);
+        public static void RaiseOfferingRejected(int omenId, bool firstTime, int streak) => OfferingRejected?.Invoke(omenId, firstTime, streak);
+        public static void RaiseRitualReady()=> RitualReady?.Invoke();
         
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetEvents()
@@ -65,6 +71,10 @@ namespace LuckyNumber
             
             CardsChosen = null;
             InventoryChanged = null;
+            
+            OfferingAccepted = null;
+            OfferingRejected = null;
+            RitualReady = null;
         }
     }
 }

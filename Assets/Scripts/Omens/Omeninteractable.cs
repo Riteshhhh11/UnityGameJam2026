@@ -61,6 +61,12 @@ namespace LuckyNumber
         private Vector3 _sceneOriginPosition;
         private Quaternion _sceneOriginRotation;
 
+        private bool _onAltar;
+        private Transform _preAltarParent;
+        private Vector3 _preAltarLocalPosition;
+        private Quaternion _preAltarLocalRotation;
+        private Vector3 _preAltarLocalScale;
+
         private void Awake()
         {
             // Store the original scene position and rotation for returning the item to its original state
@@ -231,6 +237,11 @@ namespace LuckyNumber
 
         public void ReturnToOrigin()
         {
+            if (_onAltar)
+            {
+                ReturnAltarItemToInventory();
+            }
+
             if (_viewOpen)
             {
                 EndInspection();
@@ -364,6 +375,53 @@ namespace LuckyNumber
                 interationCollider.enabled = true;
             }
             Debug.Log($"[OMEN {omenId}] Dropped into world.");
+            return true;
+        }
+
+        public bool PlacedOnAltar(Transform anchor)
+        {
+            if (!_collected || _viewOpen ||
+                _onAltar || anchor == null)
+            {
+                return false;
+            }
+            
+            Transform item = itemVisualRoot.transform;
+
+            _preAltarParent = item.parent;
+            _preAltarLocalPosition = item.localPosition;
+            _preAltarLocalRotation = item.localRotation;
+            _preAltarLocalScale = item.localScale;
+            
+            item.SetParent(anchor, false);
+            item.localPosition = Vector3.zero;
+            item.localRotation = Quaternion.identity;
+            item.localScale = _preAltarLocalScale;
+            
+            itemVisualRoot.SetActive(true);
+            motifText.enabled = true;
+            _onAltar = true;
+            
+            return true;
+        }
+
+        public bool ReturnAltarItemToInventory()
+        {
+            if (!_onAltar)
+            {
+                return false;
+            }
+            
+            Transform item = itemVisualRoot.transform;
+            
+            item.SetParent(_preAltarParent, false);
+            item.localPosition = _preAltarLocalPosition;
+            item.localRotation = _preAltarLocalRotation;
+            item.localScale = _preAltarLocalScale;
+            
+            itemVisualRoot.SetActive(false);
+            _onAltar = false;
+            
             return true;
         }
     }

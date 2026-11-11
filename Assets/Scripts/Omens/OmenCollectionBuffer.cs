@@ -172,6 +172,50 @@ namespace LuckyNumber
 
             return true;
         }
+
+        public bool TryTakeForOffering(int slotIndex, out OmenInteractable item)
+        {
+            item = GetSlot(slotIndex);
+            RunState run = GameRunManager.Run;
+
+            if (run == null || item == null || !item.IsCollected)
+            {
+                item = null;
+                return false;
+            }
+
+            _slots[slotIndex] = null;
+            run.collectedOmenIds.Remove(item.OmenId);
+            
+            GameEvents.RaiseInventoryChanged();
+            return true;
+        }
+
+        public bool TryRestoreRejected(OmenInteractable item)
+        {
+            RunState run = GameRunManager.Run;
+
+            if (run == null || item == null || !item.IsCollected || Contains(item))
+            {
+                return false;
+            }
+
+            for (int i = 0; i < Capacity; i++)
+            {
+                if (_slots[i] != null)
+                {
+                    continue;
+                }
+                _slots[i] = item;
+                run.collectedOmenIds.Add(item.OmenId);
+                GameEvents.RaiseInventoryChanged();
+                Debug.Log(
+                    $"[INVENTORY] Recovered omen " +
+                    $"{item.OmenId} in slot {i + 1}");
+                return true;
+            }
+            return false;
+        }
 #if UNITY_EDITOR
 
         [ContextMenu("DEBUG/Print Inventory")]

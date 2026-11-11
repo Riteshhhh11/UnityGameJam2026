@@ -27,6 +27,11 @@ namespace LuckyNumber
         [SerializeField] private LayerMask dropGroundMask = ~0;
         [SerializeField] private float dropDistance = 1.2f;
         [SerializeField] private float dropHeight = 0.15f;
+        
+        [Header("Altar Interaction")]
+        private RitualAltarSlot _focusedAltarSlot;
+        private float _altarHoldProgress;
+        private bool _altarNeedsRelease;
 
         private bool _inventoryOpen;
         private bool _inspectingHeld;
@@ -42,7 +47,7 @@ namespace LuckyNumber
         private float _zoom;
         private float _glowValue;
 
-        private Vector3 _inspectionStartposition;
+        private Vector3 _inspectionStartPosition;
         private bool _previousLookEnabled;
 
         private void Awake()
@@ -133,6 +138,7 @@ namespace LuckyNumber
             }
             UpdateFocus();
             UpdateInspectHold();
+            UpdateAltarHold();
         }
         
         private void ToggleInventory()
@@ -265,30 +271,67 @@ namespace LuckyNumber
             }
         }
 
+        
+        
         private void UpdateFocus()
         {
+            RitualAltarSlot previousSlot = _focusedAltarSlot;
+
             _focused = null;
-            if (playerCamera != null && Physics.Raycast(playerCamera.transform.position,
+            _focusedAltarSlot = null;
+
+            if (playerCamera != null &&
+                Physics.Raycast(
+                    playerCamera.transform.position,
                     playerCamera.transform.forward,
-                    out RaycastHit hit, rayDistance, ~0, QueryTriggerInteraction.Ignore))
+                    out RaycastHit hit,
+                    rayDistance,
+                    ~0,
+                    QueryTriggerInteraction.Ignore))
             {
-                OmenInteractable omen = hit.collider.GetComponentInParent<OmenInteractable>();
-                if (omen != null && _nearby.Contains(omen) && omen.Caninspect)
+                OmenInteractable omen =
+                    hit.collider.GetComponentInParent<OmenInteractable>();
+
+                if (omen != null &&
+                    _nearby.Contains(omen) &&
+                    omen.Caninspect)
                 {
                     _focused = omen;
                 }
+                else
+                {
+                    _focusedAltarSlot =
+                        hit.collider.GetComponentInParent<RitualAltarSlot>();
+                }
             }
 
-            if (_focused == null)
+            // Switching between altar slots resets the hold.
+            if (previousSlot != _focusedAltarSlot)
+                _altarHoldProgress = 0f;
+
+            if (_focused != null)
+            {
+                _altarHoldProgress = 0f;
+                SetPrompt("Hold [E] Inspect Omen");
+            }
+            else if (_focusedAltarSlot != null &&
+                     _focusedAltarSlot.Altar != null)
             {
                 _holdProgress = 0f;
-                SetPrompt("");
+
+                SetPrompt(
+                    _focusedAltarSlot.Altar.GetPrompt(
+                        _focusedAltarSlot,
+                        _selectedSlot));
             }
             else
             {
-                SetPrompt("Hold[E] Inspect Omen");
+                _holdProgress = 0f;
+                _altarHoldProgress = 0f;
+                SetPrompt("");
             }
         }
+
         private void UpdateInspectHold()
         {
             if (_focused == null || Keyboard.current == null)
@@ -328,7 +371,7 @@ namespace LuckyNumber
             _swapPending = false;
 
             _zoom = 0f;
-            _inspectionStartposition = transform.position;
+            _inspectionStartPosition = transform.position;
 
             if (starterInput != null)
             {
@@ -364,7 +407,7 @@ namespace LuckyNumber
                 starterInput.LookInput(Vector2.zero);
             }
 
-            if (Vector3.Distance(transform.position, _inspectionStartposition) > leaveDistance)
+            if (Vector3.Distance(transform.position, _inspectionStartPosition) > leaveDistance)
             {
                 CloseInspection();
                 return;
@@ -493,6 +536,60 @@ namespace LuckyNumber
             {
                 interactionPrompt.text = message;
             }
+        }
+
+        private void UpdateAltarHold()
+        {
+            if (Keyboard.current == null)
+            {
+                return;
+            }
+
+            if (!Keyboard.current.eKey.isPressed)
+            {
+                _altarHoldProgress = 0f;
+                _altarNeedsRelease = false;
+                return;
+            }
+
+            if (_focusedAltarSlot == null || _altarNeedsRelease)
+            {
+                return;
+            }
+            
+            RitualAltar altar = _focusedAltarSlot.Altar;
+
+            if (altar == null || !altar.CanInteract(_focusedAltarSlot, _selectedSlot))
+            {
+                _altarHoldProgress = 0f;
+                return;
+            }
+
+            bool removing = _focusedAltarSlot.State == AltarSlotState.Rejected;
+            
+            float requiredHold = removing ? 1f : 0.8f;
+            
+            _altarHoldProgress += Time.deltaTime;
+
+            if (_altarHoldProgress < requiredHold)
+            {
+                return;
+            }
+
+            _altarHoldProgress = 0f;
+            _altarNeedsRelease = true;
+
+            bool succeeded = removing
+                ? altar.TryRemoveRejected(_focusedAltarSlot, CalculateDropPosition())
+                : altar.TrySubmit(_focusedAltarSlot, _selectedSlot);
+
+            if (!succeeded)
+            {
+                Debug.LogWarning(
+                    "[ALTAR] Interaction failed.");
+            }
+            SetPrompt(
+                altar.GetPrompt(_focusedAltarSlot, _selectedSlot));
         }
     }
 }
