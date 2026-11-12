@@ -11,6 +11,7 @@ namespace LuckyNumber
         [SerializeField] private Camera playerCamera;
         [SerializeField] private StarterAssetsInputs starterInput;
         [SerializeField] private OmenCollectionBuffer collection;
+        [SerializeField] private MinorArcanaEffects minorArcanaEffects;
 
         [Header("HUD")] 
         [SerializeField] private TMP_Text interactionPrompt;
@@ -49,6 +50,11 @@ namespace LuckyNumber
 
         private Vector3 _inspectionStartPosition;
         private bool _previousLookEnabled;
+        private DoorInteractable _focusedDoor;
+        private DoorInteractable _lastFocusedDoor;
+        private float _doorHoldProgress;
+        private bool _doorNeedsRelease;
+        
 
         private void Awake()
         {
@@ -137,6 +143,58 @@ namespace LuckyNumber
                 return;
             }
             UpdateFocus();
+            
+            if (_focusedDoor != null)
+            {
+                if (_lastFocusedDoor != _focusedDoor)
+                {
+                    _lastFocusedDoor = _focusedDoor;
+                    _doorHoldProgress = 0f;
+                    _doorNeedsRelease = false;
+                }
+
+                if (Keyboard.current == null)
+                    return;
+
+                bool holdingE = Keyboard.current.eKey.isPressed;
+
+                if (!holdingE)
+                {
+                    _doorHoldProgress = 0f;
+                    _doorNeedsRelease = false;
+                }
+
+                if (_doorNeedsRelease)
+                    return;
+
+                if (_focusedDoor.RequiresHoldToOpen)
+                {
+                    if (holdingE)
+                    {
+                        _doorHoldProgress += Time.deltaTime;
+
+                        if (_doorHoldProgress >= 1f)
+                        {
+                            _focusedDoor.Toggle();
+
+                            _doorHoldProgress = 0f;
+                            _doorNeedsRelease = true;
+                        }
+                    }
+                }
+                else if (Keyboard.current.eKey.wasPressedThisFrame)
+                {
+                    _focusedDoor.Toggle();
+                    _doorNeedsRelease = true;
+                }
+
+                return;
+            }
+
+            _lastFocusedDoor = null;
+            _doorHoldProgress = 0f;
+            _doorNeedsRelease = false;
+
             UpdateInspectHold();
             UpdateAltarHold();
         }
@@ -273,12 +331,14 @@ namespace LuckyNumber
 
         
         
+        
         private void UpdateFocus()
         {
             RitualAltarSlot previousSlot = _focusedAltarSlot;
 
             _focused = null;
             _focusedAltarSlot = null;
+            _focusedDoor = null;
 
             if (playerCamera != null &&
                 Physics.Raycast(
@@ -289,27 +349,42 @@ namespace LuckyNumber
                     ~0,
                     QueryTriggerInteraction.Ignore))
             {
-                OmenInteractable omen =
-                    hit.collider.GetComponentInParent<OmenInteractable>();
+                // First check for an interactable door.
+                _focusedDoor =
+                    hit.collider.GetComponentInParent<DoorInteractable>();
 
-                if (omen != null &&
-                    _nearby.Contains(omen) &&
-                    omen.Caninspect)
+                if (_focusedDoor == null)
                 {
-                    _focused = omen;
-                }
-                else
-                {
-                    _focusedAltarSlot =
-                        hit.collider.GetComponentInParent<RitualAltarSlot>();
+                    // Existing omen interaction.
+                    OmenInteractable omen =
+                        hit.collider.GetComponentInParent<OmenInteractable>();
+
+                    if (omen != null &&
+                        _nearby.Contains(omen) &&
+                        omen.Caninspect)
+                    {
+                        _focused = omen;
+                    }
+                    else
+                    {
+                        // Existing altar interaction.
+                        _focusedAltarSlot =
+                            hit.collider.GetComponentInParent<RitualAltarSlot>();
+                    }
                 }
             }
 
-            // Switching between altar slots resets the hold.
             if (previousSlot != _focusedAltarSlot)
                 _altarHoldProgress = 0f;
 
-            if (_focused != null)
+            if (_focusedDoor != null)
+            {
+                _holdProgress = 0f;
+                _altarHoldProgress = 0f;
+
+                SetPrompt(_focusedDoor.InteractionPrompt);
+            }
+            else if (_focused != null)
             {
                 _altarHoldProgress = 0f;
                 SetPrompt("Hold [E] Inspect Omen");
@@ -332,6 +407,7 @@ namespace LuckyNumber
             }
         }
 
+
         private void UpdateInspectHold()
         {
             if (_focused == null || Keyboard.current == null)
@@ -344,8 +420,14 @@ namespace LuckyNumber
                 _holdProgress = 0f;
                 return;
             }
-
             _holdProgress += Time.deltaTime;
+            
+            float requiredHold =
+                minorArcanaEffects != null &&
+                minorArcanaEffects.FocusReady
+                    ? 0f
+                    : inspectionHoldSeconds;
+
             if (_holdProgress < inspectionHoldSeconds)
             {
                 return;
@@ -360,7 +442,8 @@ namespace LuckyNumber
             if (playerCamera == null ||
                 !omen.BeginInspection(playerCamera))
                 return;
-
+            
+            minorArcanaEffects?.ConsumeFocus();
             OpenInspectionSession(omen, false);
         }
 

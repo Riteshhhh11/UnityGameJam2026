@@ -10,6 +10,8 @@ namespace LuckyNumber
         public static event Action <RunState> RunGenerated;
         public static event Action <RunState> CardsChosen;
         public static event Action <RunEnding> RunEnded;
+        public static event Action <GhostState> GhostStateChanged;
+        public static event Action <Vector3, float> NoiseEmitted;
         public static event Action <int> OmenSensed;
         public static event Action <int> OmenFirstInspected;
         public static event Action <int> ItemCollected;
@@ -58,6 +60,8 @@ namespace LuckyNumber
         public static void RaiseWrathStarted(int tier) => WrathStarted?.Invoke(tier);
         public static void RaiseWrathEnded() => WrathEnded?.Invoke();
         public static void RaiseFateResolved(FateOutcome outcome) => FateResolved?.Invoke(outcome);
+        public static void RaiseGhostStateChanged(GhostState state) => GhostStateChanged?.Invoke(state);
+        public static void RaiseNoiseEmitted(Vector3 position, float radius) => NoiseEmitted?.Invoke(position, radius);
         
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void ResetEvents()
@@ -91,6 +95,9 @@ namespace LuckyNumber
             WrathStarted = null;
             WrathEnded = null;
             FateResolved = null;
+            
+            GhostStateChanged = null;
+            NoiseEmitted = null;
             
         }
     }

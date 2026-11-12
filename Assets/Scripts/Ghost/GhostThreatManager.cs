@@ -55,7 +55,7 @@ namespace LuckyNumber
         public float SearchDuration => Mathf.Lerp(12f, 35f, NormalizedThreat);
         public float HidingCheckChance => Mathf.Lerp(0.1f, 0.5f, NormalizedThreat);
 
-        public float HuntInterval => Mathf.Max(15f, 75f, 45f * (Threat / 100f));
+        public float HuntInterval => Mathf.Max(15f, 75f, 45f * NormalizedThreat);
 
         public float EffectiveChaseSpeed
         {
@@ -284,6 +284,10 @@ namespace LuckyNumber
             GameEvents.RaiseWrathEnded();
             Debug.Log(
                 "[WRATH] Ended. Normal chase speed restored.");
+        }
+        public void CancelWrathForFate()
+        {
+            EndWrath();
         }
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [ContextMenu("DEBUG/Print Threat Status")]

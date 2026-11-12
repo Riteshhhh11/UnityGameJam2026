@@ -146,7 +146,6 @@ namespace LuckyNumber
                     AwakenGhost();
                 }
             }
-
             if (_awakeningPending)
             {
                 _awakeningDelay += Time.deltaTime;
