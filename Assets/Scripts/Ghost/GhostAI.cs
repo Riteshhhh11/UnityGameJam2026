@@ -59,6 +59,9 @@ namespace LuckyNumber
         
         [Header("Ghost Animation")]
         [SerializeField] private GhostAnimationController animationController;
+        
+        [Header("Player Flashlight")]
+        [SerializeField] private PlayerFlashlight playerFlashlight;
         public bool IsAttacking =>
             animationController != null &&
             animationController.IsAttacking;
@@ -981,9 +984,19 @@ private bool TryWanderNearby()
             Vector3 direction = target - origin;
             float distance = direction.magnitude;
 
+            float effectiveVisionRange = threat.VisionRange;
+
+            if (playerFlashlight != null &&
+                playerFlashlight.IsOn)
+            {
+                effectiveVisionRange += 4f;
+            }
+
             if (distance <= 0.01f ||
-                distance > threat.VisionRange)
+                distance > effectiveVisionRange)
+            {
                 return false;
+            }
 
             if (Vector3.Angle(
                     transform.forward, direction) >
