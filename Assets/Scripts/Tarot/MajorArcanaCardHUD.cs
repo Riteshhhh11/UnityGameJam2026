@@ -10,6 +10,12 @@ namespace LuckyNumber
     {
         [Header("Main HUD")]
         [SerializeField] private CanvasGroup hudCanvas;
+        [SerializeField] private CanvasGroup tarotHolderBacking;
+
+        [Header("Q Hold Progress")]
+        [SerializeField] private MajorArcanaManager majorManager;
+        [SerializeField] private Image qHoldFill;
+        [SerializeField] private CanvasGroup qHoldGroup;
 
         [Header("Card Visuals")]
         [SerializeField] private RectTransform cardFace;
@@ -126,6 +132,7 @@ namespace LuckyNumber
                 run.Phase == RunPhase.Exorcism;
 
             SetVisible(gameplay);
+            UpdateQHoldProgress(run, gameplay);
 
             if (!gameplay)
             {
@@ -175,6 +182,28 @@ namespace LuckyNumber
                 ShowReady();
             else
                 ShowDormant();
+        }
+
+        private void UpdateQHoldProgress(RunState run, bool gameplay)
+        {
+            // Display only when ready and not yet used.
+            bool ready = gameplay &&
+                         run.ritualProgress >= 1 &&
+                         run.majorOutcome == FateOutcome.Unrolled;
+
+            if (qHoldGroup != null)
+            {
+                qHoldGroup.alpha = ready ? 1f : 0f;
+                qHoldGroup.interactable = false;
+                qHoldGroup.blocksRaycasts = false;
+            }
+
+            if (qHoldFill != null)
+            {
+                qHoldFill.fillAmount = ready && majorManager != null
+                    ? Mathf.Clamp01(majorManager.QHoldProgress01)
+                    : 0f;
+            }
         }
 
         private void ShowDormant()
@@ -431,6 +460,13 @@ namespace LuckyNumber
             hudCanvas.alpha = visible ? 1f : 0f;
             hudCanvas.interactable = false;
             hudCanvas.blocksRaycasts = false;
+
+            if (tarotHolderBacking != null)
+            {
+                tarotHolderBacking.alpha = visible ? 1f : 0f;
+                tarotHolderBacking.interactable = false;
+                tarotHolderBacking.blocksRaycasts = false;
+            }
         }
 
         private void PlaySound(AudioClip clip)

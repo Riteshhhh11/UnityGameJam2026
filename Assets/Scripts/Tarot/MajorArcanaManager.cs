@@ -51,6 +51,7 @@ namespace LuckyNumber
         private float _lightEffectUntil;
         private readonly System.Random _fateRandom =
             new System.Random();
+        public float QHoldProgress01 { get; private set; }
 
         private void Awake()
         {
@@ -85,6 +86,7 @@ namespace LuckyNumber
             GameEvents.OfferingAccepted -= OnOfferingAccepted;
             GameEvents.PhaseChanged -= OnPhaseChanged;
 
+            CancelHold();
             RestoreLights();
         }
 
@@ -98,6 +100,7 @@ namespace LuckyNumber
             _ready = false;
             _spent = false;
             _holdProgress = 0f;
+            QHoldProgress01 = 0f;
 
             run.majorOutcome = FateOutcome.Unrolled;
 
@@ -144,7 +147,10 @@ namespace LuckyNumber
             }
 
             if (Keyboard.current == null)
+            {
+                CancelHold();
                 return;
+            }
 
             bool sprinting = stamina != null
                 ? stamina.IsSprinting
@@ -163,6 +169,8 @@ namespace LuckyNumber
             }
 
             _holdProgress += Time.deltaTime;
+            QHoldProgress01 = Mathf.Clamp01(
+                _holdProgress / invocationHold);
 
             if (majorCardStatus != null)
             {
@@ -180,11 +188,12 @@ namespace LuckyNumber
 
         private void CancelHold()
         {
-            if (_holdProgress <= 0f)
-                return;
-
+            bool wasHolding = _holdProgress > 0f || QHoldProgress01 > 0f;
             _holdProgress = 0f;
-            RefreshStatus();
+            QHoldProgress01 = 0f;
+
+            if (wasHolding)
+                RefreshStatus();
         }
 
         private void InvokeFate()
@@ -212,6 +221,7 @@ namespace LuckyNumber
             _ready = false;
             _spent = true;
             _holdProgress = 0f;
+            QHoldProgress01 = 0f;
 
             RefreshStatus();
 
