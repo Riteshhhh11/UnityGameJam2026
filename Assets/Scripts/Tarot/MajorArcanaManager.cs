@@ -237,8 +237,10 @@ namespace LuckyNumber
                 RevealClue();
 
                 ShowAnnouncement(
-                    "WHEEL OF FORTUNE — UPRIGHT\n" +
-                    "The house grants you mercy.");
+                    "<size=30><b>UPRIGHT</b></size>\n" +
+                    "<size=19><color=#E4C990>" +
+                    "The house grants you mercy." +
+                    "</color></size>");
             }
             else
             {
@@ -248,8 +250,10 @@ namespace LuckyNumber
                 SlamSelectedDoors();
 
                 ShowAnnouncement(
-                    "WHEEL OF FORTUNE — REVERSED\n" +
-                    "The house turns against you.");
+                    "<size=30><b>REVERSED</b></size>\n" +
+                    "<size=19><color=#D98C8C>" +
+                    "The house turns against you." +
+                    "</color></size>");
             }
 
             // Existing GhostAI and GhostThreatManager
@@ -362,8 +366,12 @@ namespace LuckyNumber
                 string roomName = FindOmenRoom(
                     selected.OmenId);
 
+                
                 ShowClue(
-                    $"A forgotten omen rests in:\n{roomName}");
+                    "<size=14><color=#CBB17B>✦ FORTUNE'S VISION</color></size>\n" +
+                    $"<size=29><b>{roomName}</b></size>\n" +
+                    "<size=15><color=#B5AAA0>An uninspected omen awaits.</color></size>");
+
 
                 return;
             }
@@ -385,9 +393,12 @@ namespace LuckyNumber
                 if (entry != null &&
                     entry.containerId == run.keyContainerID)
                 {
+                    
                     ShowClue(
-                        $"The escape key lies somewhere in:\n" +
-                        $"{entry.roomId}");
+                        "<size=14><color=#CBB17B>✦ FORTUNE'S VISION</color></size>\n" +
+                        $"<size=29><b>{entry.roomId}</b></size>\n" +
+                        "<size=15><color=#B5AAA0>The escape key lies somewhere here.</color></size>");
+
 
                     return;
                 }
@@ -428,15 +439,23 @@ namespace LuckyNumber
             _announcementUntil = Time.time + 4f;
         }
 
+        
         private void ShowClue(string message)
         {
             if (fateClue == null)
                 return;
 
             fateClue.text = message;
+
+            GameObject panel =
+                fateClue.transform.parent.gameObject;
+
             fateClue.gameObject.SetActive(true);
+            panel.SetActive(true);
+
             _clueUntil = Time.time + clueDisplayDuration;
         }
+
 
         private void UpdateTimers()
         {
@@ -453,12 +472,19 @@ namespace LuckyNumber
                 fateAnnouncement.gameObject.SetActive(false);
             }
 
-            if (fateClue != null &&
-                fateClue.gameObject.activeSelf &&
-                Time.time >= _clueUntil)
+            
+            if (fateClue != null)
             {
-                fateClue.gameObject.SetActive(false);
+                GameObject panel =
+                    fateClue.transform.parent.gameObject;
+
+                if (panel.activeSelf &&
+                    Time.time >= _clueUntil)
+                {
+                    panel.SetActive(false);
+                }
             }
+
         }
 
         private void RefreshStatus()
@@ -479,7 +505,7 @@ namespace LuckyNumber
                 fateAnnouncement.gameObject.SetActive(false);
 
             if (fateClue != null)
-                fateClue.gameObject.SetActive(false);
+                fateClue.transform.parent.gameObject.SetActive(false);
         }
 
         private void OnPhaseChanged(RunPhase phase)

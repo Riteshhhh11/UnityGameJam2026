@@ -286,15 +286,17 @@ namespace LuckyNumber
             // Announce the activated pair.
             if (pairAnnouncement != null)
             {
+             
                 pairAnnouncement.text =
-                    $"{pair.ToString().ToUpper()}\n" +
-                    $"+ {blessing}\n" +
-                    $"- {drawback}";
-
+                    $"<size=23><b><color=#E4C990>" +
+                    $"{pair.ToString().ToUpperInvariant()}" +
+                    "</color></b></size>\n" +
+                    $"<color=#A8D8B0>+ {blessing}</color>\n" +
+                    $"<color=#DAA0A0>- {drawback}</color>";
                 pairAnnouncement.gameObject.SetActive(true);
             }
 
-            _announcementUntil = now + 3f;
+            _announcementUntil = now + 6f;
 
             // Optional existing UI image flip animation.
             _cardFlipStarted = now;
