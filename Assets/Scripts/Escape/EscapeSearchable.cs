@@ -29,16 +29,31 @@ namespace LuckyNumber
 
         public void CompleteSearch(bool foundKey)
         {
+            StopSearchAudio();
             if (Searched)
                 return;
 
             Searched = true;
-
-            if (searchSound != null)
-                searchSound.Play();
-
+            
             if (foundKey && keyFoundSound != null)
                 keyFoundSound.Play();
         }
+        
+        public void StartSearchAudio()
+        {
+            if (searchSound != null && !searchSound.isPlaying)
+            {
+                searchSound.Play();
+            }
+        }
+
+        public void StopSearchAudio()
+        {
+            if (searchSound != null && searchSound.isPlaying)
+            {
+                searchSound.Stop();
+            }
+        }
+
     }
 }

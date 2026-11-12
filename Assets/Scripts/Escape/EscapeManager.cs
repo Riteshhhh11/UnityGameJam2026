@@ -212,6 +212,10 @@ namespace LuckyNumber
             RunState run,
             bool holdingE)
         {
+            SetSearchAudio(
+                holdingE && !_needsRelease && !container.Searched
+                    ? container
+                    : null);
             if (container.Searched)
             {
                 _hold = 0f;
@@ -245,6 +249,7 @@ namespace LuckyNumber
             bool foundKey =
                 container.ContainerId == run.keyContainerID;
 
+            SetSearchAudio(null);
             container.CompleteSearch(foundKey);
 
             // Noise is emitted whether the key is found or not.
@@ -410,6 +415,7 @@ namespace LuckyNumber
         private void ResetInteraction()
         {
             _focused = null;
+            SetSearchAudio(null);
             _hold = 0f;
             _needsRelease = false;
             SetPrompt("");
@@ -422,6 +428,27 @@ namespace LuckyNumber
             if (open)
                 ResetInteraction();
         }
+        
+        private EscapeSearchable _searchAudioTarget;
+
+        private void SetSearchAudio(EscapeSearchable target)
+        {
+            if (_searchAudioTarget == target)
+                return;
+
+            if (_searchAudioTarget != null)
+            {
+                _searchAudioTarget.StopSearchAudio();
+            }
+
+            _searchAudioTarget = target;
+
+            if (_searchAudioTarget != null)
+            {
+                _searchAudioTarget.StartSearchAudio();
+            }
+        }
+
 
         private void OnPhaseChanged(RunPhase phase)
         {

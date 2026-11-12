@@ -150,7 +150,21 @@ namespace LuckyNumber
             {
                 _character.enabled = false;
             }
-            transform.SetPositionAndRotation(spot.HiddenPoint.position, spot.HiddenPoint.rotation);
+
+            Vector3 lookDirection =
+                spot.ExitPoint.position -
+                spot.HiddenPoint.position;
+
+            lookDirection.y = 0f;
+
+            Quaternion hidingRotation =
+                lookDirection.sqrMagnitude > 0.001f
+                    ? Quaternion.LookRotation(lookDirection)
+                    : spot.HiddenPoint.rotation;
+
+            transform.SetPositionAndRotation(
+                spot.HiddenPoint.position,
+                hidingRotation);
 
             if (_inputs != null)
             {
