@@ -57,6 +57,12 @@ namespace LuckyNumber
         [SerializeField] private FinalExorcismController exorcism;
         [SerializeField] private float assaultSpeed = 6.0f;
         
+        [Header("Ghost Animation")]
+        [SerializeField] private GhostAnimationController animationController;
+        public bool IsAttacking =>
+            animationController != null &&
+            animationController.IsAttacking;
+        
         private float _exorcismStunnedUntil;
         private float _nextAssaultUpdate;
         private bool _exorcismSpawnUsed;
@@ -292,7 +298,10 @@ namespace LuckyNumber
             {
                 return;
             }
-
+            
+            if (IsAttacking)
+                return;
+            
             if (_state == GhostState.Banished)
             {
                 if (Time.time >= _banishUntil)
@@ -744,8 +753,7 @@ private bool TryWanderNearby()
             
             if(seesPlayer && distance <= captureDistance)
             {
-                Debug.Log("[GHOST] Captured player!");
-                GameEvents.RaisePlayerCaught();
+                CapturePlayer();
                 return;
             }
             
@@ -833,7 +841,7 @@ private bool TryWanderNearby()
                 UnityEngine.Random.value < threat.HidingCheckChance)
             {
                 Debug.Log("[GHOST] Found player hiding!");
-                GameEvents.RaisePlayerCaught();
+                CapturePlayer();
                 return;
             }
 
@@ -1000,6 +1008,16 @@ private bool TryWanderNearby()
             }
 
             return true;
+        }
+
+        private void CapturePlayer()
+        {
+            if (animationController != null &&
+                animationController.TryCaptureAttack())
+            {
+                return;
+            }
+            GameEvents.RaisePlayerCaught();
         }
 
         private void OnNoiseEmitted(
@@ -1235,7 +1253,7 @@ private bool TryWarpToReversedFateSpawn()
                 Debug.Log(
                     "[GHOST] Player captured during exorcism!");
 
-                GameEvents.RaisePlayerCaught();
+                CapturePlayer();
                 return;
             }
             

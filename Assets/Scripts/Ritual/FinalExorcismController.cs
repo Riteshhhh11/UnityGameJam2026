@@ -103,6 +103,9 @@ namespace LuckyNumber
 
         private void Update()
         {
+            if (ghost != null && ghost.IsAttacking)
+                return;
+            
             RunState run = GameRunManager.Run;
 
             if (_finished || run == null ||
