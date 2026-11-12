@@ -171,10 +171,26 @@ namespace LuckyNumber
             }
             transform.SetPositionAndRotation(spot.ExitPoint.position, spot.ExitPoint.rotation);
             _currentSpot = null;
+            bool runEnded = GameRunManager.Run != null &&
+                            GameRunManager.Run.Phase == RunPhase.Ending;
             if(_character != null)
             {
                 _character.enabled = true;
             }
+            if (!runEnded)
+            {
+                if (_fps != null) _fps.enabled = _fpsWasEnabled;
+                if (_interactor != null) _interactor.enabled = _interactorWasEnabled;
+                if (_noise != null) _noise.enabled = _noiseWasEnabled;
+            }
+
+            if (_inputs != null)
+            {
+                _inputs.enabled = true;
+            }
+            _needsRelease = true;
+            Debug.Log($"[HIDING] Exited {spot.name}");
+            
             if(_fps != null)
             {
                 _fps.enabled = _fpsWasEnabled;
