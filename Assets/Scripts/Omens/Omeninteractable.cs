@@ -111,7 +111,8 @@ namespace LuckyNumber
             _count = run.itemCounts[omenId];
             _presentation = run.itemPresentation[omenId];
 
-            motifText.text = BuildMotif(_count, _presentation);
+            motifText.text =
+                OmenMotifFormatter.Format(_count, _presentation);
             motifText.enabled = false;
 
             _configured = true;
