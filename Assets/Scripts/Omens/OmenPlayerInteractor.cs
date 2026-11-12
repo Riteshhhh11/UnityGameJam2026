@@ -33,6 +33,13 @@ namespace LuckyNumber
         private RitualAltarSlot _focusedAltarSlot;
         private float _altarHoldProgress;
         private bool _altarNeedsRelease;
+        
+        
+        [Header("Omen Proximity Audio")]
+        [SerializeField] private AudioSource omenShimmerSource;
+        [SerializeField, Range(0f, 1f)]
+        private float maxShimmerVolume = 0.2f;
+
 
         private bool _inventoryOpen;
         private bool _inspectingHeld;
@@ -94,6 +101,7 @@ namespace LuckyNumber
         private void OnDisable()
         {
             GameEvents.PhaseChanged -= OnPhaseChanged;
+            StopOmenProximityFeedback();
         }
         
         public void UnregisterNearbyOmen(OmenInteractable omen)
@@ -121,6 +129,7 @@ namespace LuckyNumber
         {
             if (!IsGameplayPhase())
             {
+                StopOmenProximityFeedback();
                 return;
             }
 
@@ -309,29 +318,59 @@ namespace LuckyNumber
            }
            return point;
         }
+        
         private void UpdateCardGlow()
         {
             float strongest = 0f;
+
             foreach (OmenInteractable omen in _nearby)
             {
                 if (omen == null || !omen.Caninspect)
-                {
                     continue;
-                }
-                float distance = Vector3.Distance(transform.position, omen.transform.position);
-                float strength = 1f - Mathf.InverseLerp(0.8f, 2.5f, distance);
+
+                float distance = Vector3.Distance(
+                    transform.position,
+                    omen.transform.position);
+
+                float strength =
+                    1f - Mathf.InverseLerp(
+                        0.8f, 2.5f, distance);
+
                 strongest = Mathf.Max(strongest, strength);
             }
-            _glowValue = Mathf.MoveTowards(_glowValue, strongest, Time.deltaTime / 0.4f);
-            if(minorCardGlow != null)
+
+            // Existing 0.4-second glow transition.
+            _glowValue = Mathf.MoveTowards(
+                _glowValue,
+                strongest,
+                Time.deltaTime / 0.4f);
+
+            // Existing card glow.
+            if (minorCardGlow != null)
             {
                 minorCardGlow.alpha = _glowValue;
             }
-        }
 
-        
-        
-        
+            // NEW: Proximity sound follows glow strength.
+            if (omenShimmerSource != null)
+            {
+                if (_glowValue > 0.02f)
+                {
+                    if (!omenShimmerSource.isPlaying)
+                    {
+                        omenShimmerSource.Play();
+                    }
+
+                    omenShimmerSource.volume =
+                        _glowValue * maxShimmerVolume;
+                }
+                else
+                {
+                    omenShimmerSource.Stop();
+                    omenShimmerSource.volume = 0f;
+                }
+            }
+        }
         private void UpdateFocus()
         {
             RitualAltarSlot previousSlot = _focusedAltarSlot;
@@ -407,7 +446,20 @@ namespace LuckyNumber
             }
         }
 
+        private void StopOmenProximityFeedback()
+        {
+            _glowValue = 0f;
 
+            if (minorCardGlow != null)
+                minorCardGlow.alpha = 0f;
+
+            if (omenShimmerSource != null)
+            {
+                omenShimmerSource.Stop();
+                omenShimmerSource.volume = 0f;
+            }
+        }
+        
         private void UpdateInspectHold()
         {
             if (_focused == null || Keyboard.current == null)
