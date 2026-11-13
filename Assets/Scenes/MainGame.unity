@@ -573,7 +573,7 @@ GameObject:
   - component: {fileID: 6708189}
   - component: {fileID: 6708188}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_13
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -894,7 +894,7 @@ GameObject:
   - component: {fileID: 23041791}
   - component: {fileID: 23041790}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_15
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2074,7 +2074,7 @@ GameObject:
   - component: {fileID: 91592293}
   - component: {fileID: 91592292}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2283,7 +2283,7 @@ GameObject:
   - component: {fileID: 97196730}
   - component: {fileID: 97196729}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2491,7 +2491,7 @@ GameObject:
   - component: {fileID: 109978731}
   - component: {fileID: 109978730}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3989,7 +3989,7 @@ GameObject:
   m_Component:
   - component: {fileID: 158996120}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7633,7 +7633,7 @@ GameObject:
   m_Component:
   - component: {fileID: 250783958}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8527,7 +8527,7 @@ GameObject:
   m_Component:
   - component: {fileID: 297439834}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8558,7 +8558,7 @@ GameObject:
   m_Component:
   - component: {fileID: 302655988}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9853,7 +9853,7 @@ GameObject:
   m_Component:
   - component: {fileID: 338954912}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -12421,7 +12421,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 7515ed37ba53af249af869879aee2a36, type: 2}
+  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -12779,7 +12779,7 @@ GameObject:
   - component: {fileID: 477328848}
   - component: {fileID: 477328847}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -13783,7 +13783,7 @@ GameObject:
   - component: {fileID: 508941718}
   - component: {fileID: 508941717}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_17
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16183,7 +16183,7 @@ GameObject:
   - component: {fileID: 613512368}
   - component: {fileID: 613512367}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -16938,7 +16938,7 @@ GameObject:
   m_Component:
   - component: {fileID: 627719435}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -18169,7 +18169,7 @@ GameObject:
   - component: {fileID: 718920394}
   - component: {fileID: 718920393}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -18936,6 +18936,10 @@ PrefabInstance:
     - target: {fileID: 4879819828959696, guid: a7f1b7c484b704d4686ba88de29f3a90, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2658146257301474725, guid: a7f1b7c484b704d4686ba88de29f3a90, type: 3}
+      propertyPath: m_Name
+      value: Door_Pivot_1
       objectReference: {fileID: 0}
     - target: {fileID: 8075959557754052949, guid: a7f1b7c484b704d4686ba88de29f3a90, type: 3}
       propertyPath: m_Size.x
@@ -20232,7 +20236,7 @@ GameObject:
   m_Component:
   - component: {fileID: 801959576}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -22691,15 +22695,13 @@ MonoBehaviour:
   - {fileID: 2102568780}
   - {fileID: 1085888733}
   - {fileID: 1589237673}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 1992161480}
+  - {fileID: 1081491843}
+  - {fileID: 638114042}
   - {fileID: 1108054710}
   - {fileID: 986869776}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 152249409}
+  - {fileID: 1207816385}
   frontExit: {fileID: 742399844}
   interactionRange: 3
   interactionMask:
@@ -24162,7 +24164,7 @@ GameObject:
   - component: {fileID: 962561330}
   - component: {fileID: 962561329}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -26051,7 +26053,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: ec7e661d371bfb44d87aca821d926713, type: 2}
+  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -27850,7 +27852,7 @@ GameObject:
   - component: {fileID: 1074708844}
   - component: {fileID: 1074708843}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_16
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29748,7 +29750,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1116514842}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -31167,7 +31169,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1159389804}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_13
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -31537,7 +31539,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1192690515}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -31727,7 +31729,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1204755544}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_17
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -35327,15 +35329,15 @@ MonoBehaviour:
   cardSuit: {fileID: 1135994911}
   cardArtwork: {fileID: 1583787671}
   cardSprites:
-  - {fileID: -2871324662425049069, guid: c7802d9a9d0daf645a54832689c63a3a, type: 3}
-  - {fileID: -3625826533274007854, guid: 7b2c32f740875f14c9f944eebc47c02a, type: 3}
-  - {fileID: 7587789779125107206, guid: 3a4bf0641e7ae19498f516994714d896, type: 3}
-  - {fileID: 4417725003209971634, guid: aa0d477b78e9bec4abf9ef149ad5fff3, type: 3}
-  - {fileID: 2609073575531411963, guid: 610e9111024d73b4eb762e681206b539, type: 3}
-  - {fileID: 7606559481958179525, guid: 5cc6202672ccac846b1bf46ce5334883, type: 3}
-  - {fileID: -6416227866418280761, guid: afe923ed414fc5f4f9949df55756cf20, type: 3}
-  - {fileID: -8808189860075819952, guid: 33168adff48b8cb4085a45f9821c093a, type: 3}
-  - {fileID: -8638784889870496843, guid: 4573f3a06afe0124aa7c056a796414d0, type: 3}
+  - {fileID: 21300000, guid: 3a4bf0641e7ae19498f516994714d896, type: 3}
+  - {fileID: 21300000, guid: aa0d477b78e9bec4abf9ef149ad5fff3, type: 3}
+  - {fileID: 21300000, guid: 5cc6202672ccac846b1bf46ce5334883, type: 3}
+  - {fileID: 21300000, guid: afe923ed414fc5f4f9949df55756cf20, type: 3}
+  - {fileID: 21300000, guid: 33168adff48b8cb4085a45f9821c093a, type: 3}
+  - {fileID: 21300000, guid: c7802d9a9d0daf645a54832689c63a3a, type: 3}
+  - {fileID: 21300000, guid: 7b2c32f740875f14c9f944eebc47c02a, type: 3}
+  - {fileID: 21300000, guid: 4573f3a06afe0124aa7c056a796414d0, type: 3}
+  - {fileID: 21300000, guid: 610e9111024d73b4eb762e681206b539, type: 3}
   glowGroup: {fileID: 154914315}
 --- !u!225 &1369898304
 CanvasGroup:
@@ -35783,7 +35785,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1389842053}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_16
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -36357,6 +36359,7 @@ GameObject:
   - component: {fileID: 1420867969}
   - component: {fileID: 1420867970}
   - component: {fileID: 1420867971}
+  - component: {fileID: 1420867972}
   m_Layer: 0
   m_Name: Ghost
   m_TagString: Untagged
@@ -36550,24 +36553,40 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.GhostDoorOpener
   doors:
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
   - door: {fileID: 1861441158}
     doorwayCenter: {fileID: 297439834}
-  - door: {fileID: 0}
+  - door: {fileID: 1647406638}
+    doorwayCenter: {fileID: 1975225635}
+  - door: {fileID: 1611663278}
+    doorwayCenter: {fileID: 1813048220}
+  - door: {fileID: 477328851}
+    doorwayCenter: {fileID: 801959576}
+  - door: {fileID: 97196733}
     doorwayCenter: {fileID: 0}
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
-  - door: {fileID: 0}
-    doorwayCenter: {fileID: 0}
+  - door: {fileID: 91592296}
+    doorwayCenter: {fileID: 297439834}
+  - door: {fileID: 1702908059}
+    doorwayCenter: {fileID: 250783958}
+  - door: {fileID: 613512371}
+    doorwayCenter: {fileID: 627719435}
+  - door: {fileID: 718920397}
+    doorwayCenter: {fileID: 302655988}
+  - door: {fileID: 109978733}
+    doorwayCenter: {fileID: 1192690515}
+  - door: {fileID: 962561333}
+    doorwayCenter: {fileID: 1116514842}
+  - door: {fileID: 1876271852}
+    doorwayCenter: {fileID: 1878386013}
+  - door: {fileID: 6708192}
+    doorwayCenter: {fileID: 1159389804}
+  - door: {fileID: 2068889836}
+    doorwayCenter: {fileID: 158996120}
+  - door: {fileID: 23041794}
+    doorwayCenter: {fileID: 1975491288}
+  - door: {fileID: 1074708847}
+    doorwayCenter: {fileID: 1389842053}
+  - door: {fileID: 508941721}
+    doorwayCenter: {fileID: 1204755544}
   openDistance: 2.8
   assaultOpenDistance: 4.5
   pathTolerance: 1.25
@@ -36592,6 +36611,27 @@ MonoBehaviour:
   idleCutoff: 0.08
   attackDuration: 1.2
   attackTurnSpeed: 540
+--- !u!114 &1420867972
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1420867963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ad79cc0c09954362aab72aad366f67c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LuckyNumber.GhostStrideSync
+  ghostAI: {fileID: 1420867969}
+  agent: {fileID: 1420867964}
+  ghostAnimator: {fileID: 2086905525}
+  locomotionTag: Locomotion
+  walkReferenceSpeed: 1.6
+  runReferenceSpeed: 2.7
+  smoothing: 9
+  playbackLimits: {x: 0.65, y: 1.8}
+  idleThreshold: 0.08
 --- !u!1 &1422492737
 GameObject:
   m_ObjectHideFlags: 0
@@ -39713,11 +39753,11 @@ MonoBehaviour:
   - {fileID: 1078115875}
   playerFlashlight: {fileID: 0}
   doorsToSlam:
-  - {fileID: 0}
+  - {fileID: 1647406638}
   - {fileID: 1861441158}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 1611663278}
+  - {fileID: 477328851}
+  - {fileID: 97196733}
   invocationHold: 1.5
   uprightLightDuration: 30
   reversedBlackoutDuration: 20
@@ -40636,15 +40676,15 @@ MonoBehaviour:
   statusLabel: {fileID: 1466507398}
   faceDownSprite: {fileID: 21300000, guid: adf3dac5d756b704590e1012492661d3, type: 3}
   minorFaceSprites:
-  - {fileID: 7587789779125107206, guid: 3a4bf0641e7ae19498f516994714d896, type: 3}
-  - {fileID: 4417725003209971634, guid: aa0d477b78e9bec4abf9ef149ad5fff3, type: 3}
-  - {fileID: 7606559481958179525, guid: 5cc6202672ccac846b1bf46ce5334883, type: 3}
-  - {fileID: -6416227866418280761, guid: afe923ed414fc5f4f9949df55756cf20, type: 3}
-  - {fileID: -8808189860075819952, guid: 33168adff48b8cb4085a45f9821c093a, type: 3}
-  - {fileID: -2871324662425049069, guid: c7802d9a9d0daf645a54832689c63a3a, type: 3}
-  - {fileID: -3625826533274007854, guid: 7b2c32f740875f14c9f944eebc47c02a, type: 3}
-  - {fileID: -8638784889870496843, guid: 4573f3a06afe0124aa7c056a796414d0, type: 3}
-  - {fileID: 2609073575531411963, guid: 610e9111024d73b4eb762e681206b539, type: 3}
+  - {fileID: 21300000, guid: 3a4bf0641e7ae19498f516994714d896, type: 3}
+  - {fileID: 21300000, guid: aa0d477b78e9bec4abf9ef149ad5fff3, type: 3}
+  - {fileID: 21300000, guid: 5cc6202672ccac846b1bf46ce5334883, type: 3}
+  - {fileID: 21300000, guid: afe923ed414fc5f4f9949df55756cf20, type: 3}
+  - {fileID: 21300000, guid: 33168adff48b8cb4085a45f9821c093a, type: 3}
+  - {fileID: 21300000, guid: c7802d9a9d0daf645a54832689c63a3a, type: 3}
+  - {fileID: 21300000, guid: 7b2c32f740875f14c9f944eebc47c02a, type: 3}
+  - {fileID: 21300000, guid: 4573f3a06afe0124aa7c056a796414d0, type: 3}
+  - {fileID: 21300000, guid: 610e9111024d73b4eb762e681206b539, type: 3}
   wheelOfFortuneSprite: {fileID: 21300000, guid: 670fc57ff9f2c7f459a650a9c3a1fe76, type: 3}
 --- !u!1 &1604600116
 GameObject:
@@ -40967,7 +41007,7 @@ GameObject:
   - component: {fileID: 1611663275}
   - component: {fileID: 1611663274}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -41889,7 +41929,7 @@ GameObject:
   - component: {fileID: 1647406635}
   - component: {fileID: 1647406634}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -43619,7 +43659,7 @@ GameObject:
   - component: {fileID: 1702908056}
   - component: {fileID: 1702908055}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -45441,7 +45481,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1813048220}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -45887,7 +45927,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1832269297}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -46621,7 +46661,7 @@ GameObject:
   - component: {fileID: 1876271849}
   - component: {fileID: 1876271848}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -47011,7 +47051,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1878386013}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -48178,7 +48218,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1975225635}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -48209,7 +48249,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1975491288}
   m_Layer: 0
-  m_Name: DoorwayCenter
+  m_Name: DoorwayCenter_15
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -49444,7 +49484,7 @@ GameObject:
   - component: {fileID: 2068889833}
   - component: {fileID: 2068889832}
   m_Layer: 0
-  m_Name: DoorPivot
+  m_Name: Door_Pivot_14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
