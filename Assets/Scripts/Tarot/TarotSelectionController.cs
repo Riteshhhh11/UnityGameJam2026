@@ -38,7 +38,14 @@ namespace LuckyNumber
 
         private readonly MinorCardDef[] _shuffleDeck = new MinorCardDef[9];
         private readonly UnityAction[] _minorHandlers = new UnityAction[9];
+        
+        [Header("Selection Card Artwork")]
+        [SerializeField] private Sprite faceDownSprite;
 
+        [SerializeField] private Sprite[] minorFaceSprites =
+            new Sprite[9];
+        [SerializeField] private Sprite wheelOfFortuneSprite;
+        
         private System.Random _rng;
 
         private MinorCardDef _selectedMinor;
@@ -189,7 +196,15 @@ namespace LuckyNumber
             {
                 int index = i;
 
+                if (minorButtons[i].image != null)
+                {
+                    minorButtons[i].image.sprite = faceDownSprite;
+                    minorButtons[i].image.color = Color.white;
+                    minorButtons[i].image.preserveAspect = true;
+                }
+
                 minorLabels[i].text = "?";
+                
                 minorButtons[i].interactable = true;
 
                 _minorHandlers[i] = () => SelectMinor(index);
@@ -198,6 +213,15 @@ namespace LuckyNumber
 
             majorLabel.text = "?";
             majorButton.interactable = false;
+            
+            if (majorButton.image != null)
+            {
+                majorButton.image.sprite = faceDownSprite;
+                majorButton.image.color =
+                    new Color(0.55f, 0.55f, 0.6f, 1f);
+                majorButton.image.preserveAspect = true;
+            }
+
             majorButton.onClick.AddListener(SelectMajor);
 
             statusLabel.text = "Choose one Minor Arcana card";
@@ -211,12 +235,28 @@ namespace LuckyNumber
                 return;
             }
             _selectedMinor = _shuffleDeck[index];
+            
+            
+            int spriteIndex = _selectedMinor.Value - 1;
+
+            if (minorFaceSprites != null &&
+                spriteIndex >= 0 &&
+                spriteIndex < minorFaceSprites.Length &&
+                minorFaceSprites[spriteIndex] != null &&
+                minorButtons[index].image != null)
+            {
+                minorButtons[index].image.sprite =
+                    minorFaceSprites[spriteIndex];
+            }
 
             _selectedSuit = (MinorSuit)_rng.Next(1, 5);
             
+            
             minorLabels[index].text =
-                $"{_selectedMinor.RankName} " +
-                $"({_selectedMinor.Value})\n{_selectedSuit}";
+                $"<size=24><b>{_selectedMinor.Value}</b></size>\n" +
+                $"<size=15>{_selectedMinor.RankName.ToUpperInvariant()}</size>\n" +
+                $"<size=13>{_selectedSuit.ToString().ToUpperInvariant()}</size>";
+
 
             for (int i = 0; i < minorButtons.Length; i++)
             {
@@ -225,6 +265,8 @@ namespace LuckyNumber
             
             majorButton.interactable = true;
             
+            if (majorButton.image != null)
+                majorButton.image.color = Color.white;
             statusLabel.text = "Choose the Major Arcana card";
             
             Debug.Log(
@@ -244,6 +286,14 @@ namespace LuckyNumber
             }
 
             _majorChosen = true;
+            
+            if (majorButton.image != null &&
+                wheelOfFortuneSprite != null)
+            {
+                majorButton.image.sprite = wheelOfFortuneSprite;
+                majorButton.image.color = Color.white;
+            }
+
 
             majorLabel.text = majorCard.DisplayName;
             majorButton.interactable = false;
