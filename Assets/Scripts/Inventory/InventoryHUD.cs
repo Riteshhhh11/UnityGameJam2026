@@ -66,9 +66,7 @@ namespace LuckyNumber
                 OmenInteractable item = inventory.GetSlot(i);
                 if (descriptions[i] != null)
                 {
-                    descriptions[i].text = item == null
-                        ? "Empty"
-                        : item.Description;
+                    descriptions[i].text = "";
                 }
 
                 if (slotBackgrounds[i] != null)
