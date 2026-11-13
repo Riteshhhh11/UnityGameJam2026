@@ -33,6 +33,21 @@ namespace LuckyNumber
         private float _inspectYaw;
         private float _inspectPitch;
         private float _inspectionBaseDistance;
+        
+        
+        [Header("Inspection Preview")]
+        [SerializeField, Min(0.35f)]
+        private float inspectionDistance = 0.7f;
+
+        [SerializeField, Range(0.2f, 0.65f)]
+        private float inspectionScreenFraction = 0.48f;
+
+        [SerializeField]
+        private Vector3 inspectionRotationEuler = Vector3.zero;
+
+        private Camera _inspectionCamera;
+        private Vector3 _fittedPreviewScale;
+
 
         public int OmenId => omenId;
         public OmenState State { get; private set; }
@@ -148,6 +163,154 @@ namespace LuckyNumber
                 State = OmenState.Dormant;
             }
         }
+        
+private void SetupInspectionPreview(Camera camera)
+{
+    _inspectionCamera = camera;
+
+    Transform item = itemVisualRoot.transform;
+
+    // Move the visual model under the camera.
+    item.SetParent(camera.transform, false);
+
+    item.localPosition = Vector3.zero;
+    item.localRotation =
+        Quaternion.Euler(inspectionRotationEuler);
+
+    item.localScale = _originScale;
+
+    _inspectYaw = 0f;
+    _inspectPitch = 0f;
+
+    float distance = Mathf.Max(
+        inspectionDistance,
+        camera.nearClipPlane + 0.4f);
+
+    // Calculate a suitable object size for this camera.
+    float visibleHeight =
+        2f * distance *
+        Mathf.Tan(
+            camera.fieldOfView *
+            Mathf.Deg2Rad * 0.5f);
+
+    float visibleWidth =
+        visibleHeight * camera.aspect;
+
+    float desiredDiameter =
+        Mathf.Min(visibleHeight, visibleWidth) *
+        inspectionScreenFraction;
+
+    if (TryGetVisualBounds(out Bounds bounds))
+    {
+        // Include all three dimensions so the item
+        // still fits when the player rotates it.
+        float actualDiameter = bounds.size.magnitude;
+
+        if (actualDiameter > 0.0001f)
+        {
+            float fitFactor =
+                desiredDiameter / actualDiameter;
+
+            item.localScale =
+                _originScale * fitFactor;
+        }
+    }
+    else
+    {
+        Debug.LogWarning(
+            $"[OMEN {omenId}] No visible mesh renderer " +
+            "found for inspection preview.");
+    }
+
+    _fittedPreviewScale = item.localScale;
+
+    CenterInspectionPreview();
+}
+
+private bool TryGetVisualBounds(out Bounds bounds)
+{
+    bounds = new Bounds();
+    bool found = false;
+
+    Renderer[] renderers =
+        itemVisualRoot.GetComponentsInChildren<Renderer>(true);
+
+    foreach (Renderer renderer in renderers)
+    {
+        if (renderer == null ||
+            !renderer.enabled ||
+            !renderer.gameObject.activeInHierarchy)
+        {
+            continue;
+        }
+
+        // Only use the actual 3D model.
+        if (!(renderer is MeshRenderer) &&
+            !(renderer is SkinnedMeshRenderer))
+        {
+            continue;
+        }
+
+        // Don't include the omen's motif text
+        // in the model fitting calculation.
+        if (motifText != null &&
+            (renderer.transform == motifText.transform ||
+             renderer.transform.IsChildOf(
+                 motifText.transform)))
+        {
+            continue;
+        }
+
+        if (!found)
+        {
+            bounds = renderer.bounds;
+            found = true;
+        }
+        else
+        {
+            bounds.Encapsulate(renderer.bounds);
+        }
+    }
+
+    return found;
+}
+
+private void CenterInspectionPreview()
+{
+    if (_inspectionCamera == null ||
+        itemVisualRoot == null)
+    {
+        return;
+    }
+
+    Transform item = itemVisualRoot.transform;
+
+    float distance = Mathf.Max(
+        inspectionDistance,
+        _inspectionCamera.nearClipPlane + 0.4f);
+
+    Vector3 targetCenter =
+        new Vector3(0f, -0.03f, distance);
+
+    // Calculate the model's centre without relying
+    // on the imported object's pivot position.
+    item.localPosition = Vector3.zero;
+
+    if (TryGetVisualBounds(out Bounds bounds))
+    {
+        Vector3 currentCenter =
+            _inspectionCamera.transform.InverseTransformPoint(
+                bounds.center);
+
+        item.localPosition =
+            targetCenter - currentCenter;
+    }
+    else
+    {
+        item.localPosition = targetCenter;
+    }
+}
+
 
         public bool BeginInspection(Camera PlayerCamera)
         {
@@ -180,13 +343,7 @@ namespace LuckyNumber
             _originRotation = item.localRotation;
             _originScale = item.localScale;
             
-            item.SetParent(PlayerCamera.transform, false);
-            _inspectionBaseDistance = 2f;
-            item.localPosition = new Vector3(0, 0, _inspectionBaseDistance);
-            _inspectYaw = 0f;
-            _inspectPitch = 0f;
-            item.localRotation = Quaternion.identity;
-            item.localScale = _originScale;
+            SetupInspectionPreview(PlayerCamera);
             motifText.enabled = true;
             _viewOpen = true;
             return true;
@@ -195,15 +352,29 @@ namespace LuckyNumber
         public void RotateItem(Vector2 mouseDelta)
         {
             if (!_viewOpen)
-            {
                 return;
-            }
-            _inspectYaw += mouseDelta.x * rotationSensitivity;
-            _inspectPitch -= mouseDelta.y * rotationSensitivity;
-            //_inspectPitch = Mathf.Clamp(_inspectPitch, -85f, 85f);
-            Quaternion horizontalRotation = Quaternion.AngleAxis(_inspectYaw, Vector3.up);
-            Quaternion verticalRotation = Quaternion.AngleAxis(_inspectPitch, Vector3.right);
-            itemVisualRoot.transform.localRotation = horizontalRotation * verticalRotation;
+
+            _inspectYaw +=
+                mouseDelta.x * rotationSensitivity;
+
+            _inspectPitch -=
+                mouseDelta.y * rotationSensitivity;
+
+            Quaternion baseRotation =
+                Quaternion.Euler(inspectionRotationEuler);
+
+            Quaternion yaw =
+                Quaternion.AngleAxis(
+                    _inspectYaw, Vector3.up);
+
+            Quaternion pitch =
+                Quaternion.AngleAxis(
+                    _inspectPitch, Vector3.right);
+
+            itemVisualRoot.transform.localRotation =
+                baseRotation * yaw * pitch;
+
+            CenterInspectionPreview();
         }
 
         public void SetZoom(float zoom)
@@ -211,17 +382,19 @@ namespace LuckyNumber
             if (!_viewOpen)
                 return;
 
-            float clampedZoom = Mathf.Clamp01(zoom);
+            zoom = Mathf.Clamp01(zoom);
 
-            float distance = Mathf.Lerp(
-                _inspectionBaseDistance,
-                _inspectionBaseDistance / 1.5f,
-                clampedZoom
-            );
+            // Enlarge the model rather than pushing it
+            // towards the camera or nearby furniture.
+            float multiplier =
+                Mathf.Lerp(1f, 1.35f, zoom);
 
-            itemVisualRoot.transform.localPosition =
-                new Vector3(0f, 0f, distance);
+            itemVisualRoot.transform.localScale =
+                _fittedPreviewScale * multiplier;
+
+            CenterInspectionPreview();
         }
+        
         public void MarkCollected()
         {
             EndInspection();
@@ -339,11 +512,7 @@ namespace LuckyNumber
             _originRotation = item.localRotation;
             _originScale = item.localScale;
             
-            item.SetParent(playerCamera.transform, false);
-            
-            item.localPosition = new Vector3(0f, 0f, _inspectionBaseDistance); 
-            item.localRotation = Quaternion.identity;
-            item.localScale = _originScale;
+            SetupInspectionPreview(playerCamera);
             
             motifText.enabled = true;
 
