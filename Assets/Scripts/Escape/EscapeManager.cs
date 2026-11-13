@@ -35,6 +35,10 @@ namespace LuckyNumber
         [SerializeField] private TMP_Text keyStatus;
         [SerializeField] private TMP_Text escapeEndingText;
 
+        [Header("Key Notification")]
+        [SerializeField, Min(0.1f)] private float keyToastSeconds = 3f;
+        [SerializeField, Min(0.1f)] private float keyFadeOutSeconds = 0.8f;
+
         [Header("Optional Audio")]
         [SerializeField] private AudioSource doorUnlockSound;
 
@@ -45,6 +49,7 @@ namespace LuckyNumber
 
         private string _feedback;
         private float _feedbackUntil;
+        private float _keyToastUntil;
 
         private void OnEnable()
         {
@@ -84,6 +89,7 @@ namespace LuckyNumber
             _inspectionOpen = false;
             _feedback = "";
             _feedbackUntil = 0f;
+            _keyToastUntil = 0f;
 
             if (containers != null)
             {
@@ -108,6 +114,10 @@ namespace LuckyNumber
 
         private void Update()
         {
+            // Update the brief key notification even if no object is focused.
+            // This is purely visual; run.hasKey stays true for unlocking.
+            UpdateKeyStatus();
+
             RunState run = GameRunManager.Run;
 
             if (run == null ||
@@ -265,8 +275,11 @@ namespace LuckyNumber
             {
                 run.hasKey = true;
 
-                _feedback = "YOU FOUND THE FRONT DOOR KEY!";
-                _feedbackUntil = Time.time + 2f;
+                // Show one clean, timed notification instead of repeating
+                // the key message in both EscapePrompt and KeyStatus.
+                _keyToastUntil = Time.time + keyToastSeconds;
+                _feedback = "";
+                _feedbackUntil = 0f;
 
                 Debug.Log("[ESCAPE] Key acquired.");
 
@@ -399,11 +412,21 @@ namespace LuckyNumber
                 return;
 
             RunState run = GameRunManager.Run;
+            bool gameplay = run != null &&
+                (run.Phase == RunPhase.Preparation ||
+                 run.Phase == RunPhase.Haunting);
 
-            keyStatus.text =
-                run != null && run.hasKey
-                    ? "KEY ACQUIRED"
-                    : "";
+            float remaining = _keyToastUntil - Time.time;
+            bool show = gameplay && run.hasKey && remaining > 0f;
+
+            string display = show ? "KEY ACQUIRED" : "";
+            if (keyStatus.text != display)
+                keyStatus.text = display;
+
+            // Full opacity first, then fade out during the last seconds.
+            keyStatus.alpha = show
+                ? Mathf.Clamp01(remaining / Mathf.Max(0.1f, keyFadeOutSeconds))
+                : 0f;
         }
 
         private void SetPrompt(string message)
