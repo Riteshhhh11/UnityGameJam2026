@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-﻿
 using UnityEngine;
 
 namespace LuckyNumber
@@ -120,12 +118,3 @@ namespace LuckyNumber
         }
     }
 }
-=======
-﻿namespace LuckyNumber
-{
-    public class AltarSurfaceSnap
-    {
-        
-    }
-}
->>>>>>> a89e44b590122cfd5632e3bccd2d1337f210a0d7
