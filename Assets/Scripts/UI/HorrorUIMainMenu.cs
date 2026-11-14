@@ -5,7 +5,11 @@ using UnityEngine.EventSystems;
 
 namespace LuckyNumber
 {
+<<<<<<< HEAD
     public class HorrorUIMainMenu : MonoBehaviour,
+=======
+    public class MainMenuController : MonoBehaviour,
+>>>>>>> a89e44b590122cfd5632e3bccd2d1337f210a0d7
         IPointerEnterHandler,
         IPointerExitHandler,
         ISelectHandler,
