@@ -36,6 +36,31 @@ namespace LuckyNumber
         [SerializeField] private float uprightLightDuration = 30f;
         [SerializeField] private float reversedBlackoutDuration = 20f;
         [SerializeField] private float clueDisplayDuration = 12f;
+        
+        [Header("The Devil")]
+        [SerializeField] private GhostAI ghost;
+
+        [SerializeField, Min(0.1f)]
+        private float devilUprightSeconds = 15f;
+
+        [SerializeField, Min(1f)]
+        private float devilSprintMultiplier = 1.25f;
+
+        [SerializeField, Min(0)]
+        private int devilBargainThreat = 10;
+
+        [SerializeField, Min(0.1f)]
+        private float devilReversedSeconds = 10f;
+
+        [SerializeField, Min(1f)]
+        private float devilGhostMultiplier = 1.25f;
+
+        private bool _devilDebtPending;
+        private float _devilDebtDueAt;
+        
+        [Header("Playtesting - Fate Probability")]
+        [SerializeField, Range(0f, 100f)]
+        private float uprightChancePercent = 50f;
 
         private bool _ready;
         private bool _spent;
@@ -96,7 +121,7 @@ namespace LuckyNumber
                 return;
 
             RestoreLights();
-
+            _devilDebtPending = false;
             _ready = false;
             _spent = false;
             _holdProgress = 0f;
@@ -110,13 +135,17 @@ namespace LuckyNumber
             Debug.Log("[MAJOR] Wheel of Fortune: Dormant");
         }
 
+        
         private void OnOfferingAccepted(int omenId)
         {
             RunState run = GameRunManager.Run;
 
-            if (run == null || _ready || _spent ||
+            if (run == null ||
+                _ready ||
+                _spent ||
                 run.ritualProgress < 1 ||
-                run.majorCardID != "WheelOfFortune")
+                (run.majorCardID != "WheelOfFortune" &&
+                 run.majorCardID != "TheDevil"))
             {
                 return;
             }
@@ -125,9 +154,10 @@ namespace LuckyNumber
             RefreshStatus();
 
             Debug.Log(
-                "[MAJOR] Wheel of Fortune READY. " +
-                "Hold Q for 1.5 seconds.");
+                "[MAJOR] Selected Major Arcana READY. " +
+                "Hold Q to invoke.");
         }
+
 
         private void Update()
         {
@@ -177,9 +207,11 @@ namespace LuckyNumber
                 float progress = Mathf.Clamp01(
                     _holdProgress / invocationHold);
 
+                
                 majorCardStatus.text =
-                    $"WHEEL OF FORTUNE — INVOKING " +
+                    $"{GetSelectedMajorName()} — INVOKING " +
                     $"{progress * 100f:0}%";
+
             }
 
             if (_holdProgress >= invocationHold)
@@ -207,13 +239,19 @@ namespace LuckyNumber
             }
 
             double roll = _fateRandom.NextDouble();
+            double uprightProbability = Mathf.Clamp(uprightChancePercent, 0f, 100f) / 100.0;
 
-            FateOutcome outcome = roll < 0.5
-                ? FateOutcome.Upright
-                : FateOutcome.Reversed;
+            
+            FateOutcome outcome =
+                roll < uprightChancePercent / 100.0
+                    ? FateOutcome.Upright
+                    : FateOutcome.Reversed;
+
 
             Debug.Log(
-                $"[MAJOR RNG] Roll: {roll:F4} | Outcome: {outcome}"
+                $"[MAJOR RNG] Upright Chance: {uprightChancePercent:0.#}% | " +
+                $"Reversed Chance: {100f - uprightChancePercent:0.#}% | " +
+                $"Roll: {roll:F4} | Outcome: {outcome}"
             );
 
             run.majorOutcome = outcome;
@@ -224,6 +262,16 @@ namespace LuckyNumber
             QHoldProgress01 = 0f;
 
             RefreshStatus();
+            
+            if (run.majorCardID == "TheDevil")
+            {
+                ApplyDevilFate(outcome);
+
+                Debug.Log(
+                    $"[MAJOR] The Devil fate resolved: {outcome}");
+
+                return;
+            }
 
             if (outcome == FateOutcome.Upright)
             {
@@ -262,6 +310,68 @@ namespace LuckyNumber
 
             Debug.Log(
                 $"[MAJOR] Fate resolved: {outcome}");
+        }
+        
+        private void ApplyDevilFate(FateOutcome outcome)
+        {
+            if (outcome == FateOutcome.Upright)
+            {
+                // 15 seconds of unlimited sprint and +25% speed.
+                if (stamina != null)
+                {
+                    stamina.ActivateDevilUpright(
+                        devilUprightSeconds,
+                        devilSprintMultiplier);
+                }
+
+                // The bargain is paid when the power expires.
+                _devilDebtPending = true;
+                _devilDebtDueAt =
+                    Time.time + devilUprightSeconds;
+
+                ShowAnnouncement(
+                    "<size=30><b>THE DEVIL — UPRIGHT</b></size>\n" +
+                    "<size=19><color=#E4C990>" +
+                    "Run now. Pay later." +
+                    "</color></size>");
+            }
+            else
+            {
+                // Disable stamina regeneration for 10 seconds.
+                if (stamina != null)
+                {
+                    stamina.ActivateDevilReversed(
+                        devilReversedSeconds);
+                }
+
+                // Ghost receives a temporary speed boost
+                // and begins hunting without teleporting.
+                if (ghost != null)
+                {
+                    ghost.ActivateDevilReversed(
+                        devilReversedSeconds,
+                        devilGhostMultiplier);
+                }
+
+                ShowAnnouncement(
+                    "<size=30><b>THE DEVIL — REVERSED</b></size>\n" +
+                    "<size=19><color=#D98C8C>" +
+                    "The chains were never meant to hold him." +
+                    "</color></size>");
+            }
+
+            // Do not raise the old FateResolved event here.
+            // It is reserved for Wheel of Fortune.
+        }
+
+        private string GetSelectedMajorName()
+        {
+            RunState run = GameRunManager.Run;
+
+            return run != null &&
+                   run.majorCardID == "TheDevil"
+                ? "THE DEVIL"
+                : "WHEEL OF FORTUNE";
         }
 
         private void ApplyLightEffect(
@@ -459,6 +569,19 @@ namespace LuckyNumber
 
         private void UpdateTimers()
         {
+            
+            if (_devilDebtPending &&
+                Time.time >= _devilDebtDueAt)
+            {
+                _devilDebtPending = false;
+
+                if (threat != null)
+                {
+                    threat.ApplyDevilBargainCost(
+                        devilBargainThreat);
+                }
+            }
+
             if (_lightEffectActive &&
                 Time.time >= _lightEffectUntil)
             {
@@ -487,17 +610,21 @@ namespace LuckyNumber
 
         }
 
+        
         private void RefreshStatus()
         {
             if (majorCardStatus == null)
                 return;
 
+            string name = GetSelectedMajorName();
+
             majorCardStatus.text = _spent
-                ? "WHEEL OF FORTUNE — SPENT"
+                ? $"{name} — SPENT"
                 : _ready
-                    ? "WHEEL OF FORTUNE — HOLD Q"
-                    : "WHEEL OF FORTUNE — DORMANT";
+                    ? $"{name} — HOLD Q"
+                    : $"{name} — DORMANT";
         }
+
 
         private void HideTemporaryHUD()
         {
@@ -516,6 +643,7 @@ namespace LuckyNumber
                 CancelHold();
                 RestoreLights();
                 HideTemporaryHUD();
+                _devilDebtPending = false;
             }
         }
 

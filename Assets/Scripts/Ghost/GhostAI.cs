@@ -39,6 +39,25 @@ namespace LuckyNumber
         [SerializeField] private float captureDistance = 1.5f;
         [SerializeField] private float loseSightSeconds = 2f;
 
+        [Header("Chase Tracking")]
+        [Tooltip("FOV used while hunting. The ghost is locked on, so it is much wider than the patrol FOV.")]
+        [SerializeField, Range(0f, 360f)] private float huntFieldOfView = 220f;
+        [Tooltip("FOV used while searching / investigating (alert, but not locked on).")]
+        [SerializeField, Range(0f, 360f)] private float alertFieldOfView = 140f;
+        [Tooltip("Inside this distance the ghost notices the player in any direction (still needs line of sight).")]
+        [SerializeField, Min(0f)] private float closeAwarenessRadius = 2.5f;
+        [Tooltip("After line of sight breaks mid-chase, the ghost keeps tracking the player's real position this long " +
+                 "(it 'heard which way you went'). Stops instantly if the player hides.")]
+        [SerializeField, Min(0f)] private float chaseMemorySeconds = 1.5f;
+        [Tooltip("When memory runs out, the ghost runs to where the player was heading, this many seconds ahead.")]
+        [SerializeField, Min(0f)] private float predictionSeconds = 1.0f;
+        [SerializeField, Min(0f)] private float maxPredictionDistance = 5f;
+
+        [Header("Search Sweep")]
+        [SerializeField, Min(1f)] private float searchSweepRadius = 6f;
+        [SerializeField, Min(0f)] private float minSearchLookPause = 1.2f;
+        [SerializeField, Min(0f)] private float maxSearchLookPause = 2.5f;
+
         [Header("Behaviour")] 
         [SerializeField] private float investigateWait = 4f;
         [SerializeField] private float stalkSweepTime = 4f;
@@ -69,6 +88,9 @@ namespace LuckyNumber
         private float _exorcismStunnedUntil;
         private float _nextAssaultUpdate;
         private bool _exorcismSpawnUsed;
+        private float _devilSpeedBoostUntil;
+        private float _devilSpeedMultiplier = 1f;
+
         
         private NavMeshAgent _agent;
         private GhostState _state = GhostState.Dormant;
@@ -106,6 +128,21 @@ namespace LuckyNumber
         private float _patrolPauseStartedAt;
         private float _patrolPauseUntil;
         private Quaternion _patrolFacingAtArrival;
+        // Chase tracking
+        private Vector3 _prevPlayerPosition;
+        private bool _hasPrevPlayerPosition;
+        private Vector3 _playerVelocity;
+        private Vector3 _lastKnownVelocity;
+        private bool _headingToPrediction;
+
+        // Search sweep
+        private Vector3 _searchCenter;
+        private float _searchPauseStartedAt;
+        private float _searchPauseUntil;
+        private Quaternion _searchFacing;
+
+        private readonly RaycastHit[] _visionHits = new RaycastHit[16];
+
         private readonly System.Collections.Generic.Dictionary<GhostRoom, float> _lastVisited =
             new System.Collections.Generic.Dictionary<GhostRoom, float>();
 
@@ -172,6 +209,8 @@ namespace LuckyNumber
             _exorcismStunnedUntil = 0f;
             _nextAssaultUpdate = 0f;
             _exorcismSpawnUsed = false;
+            _devilSpeedBoostUntil = 0f;
+            _devilSpeedMultiplier = 1f;
 
             SetState(GhostState.Dormant);
         }
@@ -327,14 +366,22 @@ namespace LuckyNumber
             {
                 _agent.speed = threat.PatrolSpeed;
             }
-
+            
+            if (Time.time < _devilSpeedBoostUntil)
+            {
+                _agent.speed *= _devilSpeedMultiplier;
+            }
+            
+            TrackPlayerVelocity();
 
             bool seesPlayer = CanSeePlayer();
 
             if (seesPlayer)
             {
                 _lastKnownPosition = player.position;
+                _lastKnownVelocity = _playerVelocity;
                 _lastSeenTime = Time.time;
+                _headingToPrediction = false;
                 
                 RememberNearbyHidingSpot(player.position);
                 
@@ -366,6 +413,51 @@ namespace LuckyNumber
                     break;
             }
         }
+        private void TrackPlayerVelocity()
+        {
+            float dt = Time.deltaTime;
+            bool hidden = playerHiding != null && playerHiding.IsHidden;
+
+            if (hidden || dt <= 0f)
+            {
+                // Hiding teleports the player into the spot; don't
+                // turn that jump into a fake velocity.
+                _hasPrevPlayerPosition = false;
+                _playerVelocity = Vector3.zero;
+                return;
+            }
+
+            Vector3 current = player.position;
+            if (_hasPrevPlayerPosition)
+            {
+                Vector3 delta = current - _prevPlayerPosition;
+                delta.y = 0f;
+                Vector3 raw = delta / dt;
+                if (raw.sqrMagnitude > 400f) raw = Vector3.zero; // teleport / warp
+                _playerVelocity = Vector3.Lerp(
+                    _playerVelocity, raw, 1f - Mathf.Exp(-10f * dt));
+            }
+
+            _prevPlayerPosition = current;
+            _hasPrevPlayerPosition = true;
+        }
+
+        private Vector3 PredictPlayerPosition(Vector3 from, Vector3 velocity)
+        {
+            Vector3 offset = Vector3.ClampMagnitude(
+                velocity * predictionSeconds, maxPredictionDistance);
+            Vector3 predicted = from + offset;
+
+            if (!NavMesh.SamplePosition(from, out NavMeshHit start, 2f, _agent.areaMask))
+                return from;
+
+            // Stop the prediction at walls / NavMesh edges.
+            if (NavMesh.Raycast(start.position, predicted, out NavMeshHit edge, _agent.areaMask))
+                return edge.position;
+
+            return predicted;
+        }
+
         //Patrol
         private void EnterPatrol(bool resetStalkClock)
         {
@@ -745,7 +837,9 @@ private bool TryWanderNearby()
             _lastSeenTime = Time.time;
 
             _forcedKnowledgeUntil = forced ? Time.time + 3f : 0f;
-            
+            _lastKnownVelocity = _playerVelocity;
+            _headingToPrediction = false;
+
             _nextDestinationUpdate = 0f;
             MoveTo(_lastKnownPosition);
         }
@@ -753,23 +847,47 @@ private bool TryWanderNearby()
         private void UpdateHunt(bool seesPlayer)
         {
             float distance = Vector3.Distance(transform.position, player.position);
-            
+
             if(seesPlayer && distance <= captureDistance)
             {
                 CapturePlayer();
                 return;
             }
-            
-            bool forcedKnowledge = Time.time < _forcedKnowledgeUntil;
 
-            if (seesPlayer || forcedKnowledge)
+            bool forcedKnowledge = Time.time < _forcedKnowledgeUntil;
+            bool playerHidden = playerHiding != null && playerHiding.IsHidden;
+
+            // Short chase memory: a quick sidestep or ducking round a
+            // corner doesn't instantly throw the ghost off. Hiding does.
+            bool chaseMemory = !playerHidden &&
+                               Time.time - _lastSeenTime <= chaseMemorySeconds;
+
+            if (seesPlayer || forcedKnowledge || chaseMemory)
             {
+                if (!seesPlayer && !playerHidden)
+                {
+                    _lastKnownPosition = player.position;
+                    _lastKnownVelocity = _playerVelocity;
+                    RememberNearbyHidingSpot(player.position);
+                }
+
                 if (Time.time >= _nextDestinationUpdate)
                 {
                     MoveTo(player.position);
                     _nextDestinationUpdate = Time.time + destinationRefresh;
                 }
                 return;
+            }
+
+            // Memory ran out: commit to where the player was heading.
+            if (!_headingToPrediction)
+            {
+                _headingToPrediction = true;
+                Vector3 predicted = PredictPlayerPosition(
+                    _lastKnownPosition, _lastKnownVelocity);
+                if (!MoveTo(predicted))
+                    MoveTo(_lastKnownPosition);
+                _nextDestinationUpdate = Time.time + destinationRefresh;
             }
             if (threat.IsWrathActive)
             {
@@ -786,8 +904,10 @@ private bool TryWanderNearby()
 
                 return;
             }
-            float lastKnowledge = Mathf.Max(_lastSeenTime, _forcedKnowledgeUntil);
-            if (Time.time - lastKnowledge >= loseSightSeconds)
+            float lastKnowledge = Mathf.Max(
+                _lastSeenTime + chaseMemorySeconds, _forcedKnowledgeUntil);
+            if (Time.time - lastKnowledge >= loseSightSeconds ||
+                ReachedDestination())
             {
                 EnterSearch();
             }
@@ -808,12 +928,18 @@ private bool TryWanderNearby()
                 _searchSpot = _suspectedSpot;
             }
 
+            _searchPauseUntil = 0f;
+            _searchCenter = PredictPlayerPosition(
+                _lastKnownPosition, _lastKnownVelocity);
+            ResetPatrolProgress();
+
             if (_searchSpot != null && _searchSpot.ExitPoint != null)
             {
                 MoveTo(_searchSpot.ExitPoint.position);
             }
-            else
+            else if (!MoveTo(_searchCenter))
             {
+                _searchCenter = _lastKnownPosition;
                 MoveTo(_lastKnownPosition);
             }
         }
@@ -826,8 +952,13 @@ private bool TryWanderNearby()
                 return;
             }
 
-            if (_searchSpot == null ||
-                _checkSearchSpot ||
+            if (_searchSpot == null)
+            {
+                UpdateSearchSweep();
+                return;
+            }
+
+            if (_checkSearchSpot ||
                 !ReachedDestination())
             {
                 return;
@@ -850,6 +981,78 @@ private bool TryWanderNearby()
 
             Debug.Log("[GHOST] Checked hiding spot. Nothing found; leaving area.");
             RetreatFromCheckedHidingSpot();
+        }
+
+        // No wardrobe to check: sweep around where the player was
+        // heading instead of standing frozen on the last-seen spot.
+        private void UpdateSearchSweep()
+        {
+            if (_searchPauseUntil > 0f)
+            {
+                if (Time.time < _searchPauseUntil)
+                {
+                    float elapsed = Time.time - _searchPauseStartedAt;
+                    float yaw = Mathf.Sin(elapsed * 2.2f) * 75f;
+                    Quaternion target = _searchFacing * Quaternion.Euler(0f, yaw, 0f);
+                    transform.rotation = Quaternion.RotateTowards(
+                        transform.rotation, target, 160f * Time.deltaTime);
+                    return;
+                }
+
+                _searchPauseUntil = 0f;
+                MoveToNextSearchPoint();
+                return;
+            }
+
+            bool arrived = ReachedDestination();
+            bool stalled = (!_agent.pathPending && !_agent.hasPath) ||
+                           HasStoppedMakingProgress();
+
+            if (!arrived && !stalled)
+                return;
+
+            float minimum = Mathf.Min(minSearchLookPause, maxSearchLookPause);
+            float maximum = Mathf.Max(minSearchLookPause, maxSearchLookPause);
+            _searchPauseStartedAt = Time.time;
+            _searchPauseUntil = Time.time + Mathf.Max(0.05f, UnityEngine.Random.Range(minimum, maximum));
+            _searchFacing = transform.rotation;
+            _agent.isStopped = true;
+            _agent.updateRotation = false;
+        }
+
+        private void MoveToNextSearchPoint()
+        {
+            NavMeshPath path = new NavMeshPath();
+            Vector3 heading = _lastKnownVelocity.sqrMagnitude > 0.25f
+                ? _lastKnownVelocity.normalized : Vector3.zero;
+
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 r = UnityEngine.Random.insideUnitCircle * searchSweepRadius;
+                // Bias the sweep toward the player's last direction of travel.
+                Vector3 candidate = _searchCenter +
+                                    new Vector3(r.x, 0f, r.y) +
+                                    heading * (searchSweepRadius * 0.4f);
+
+                if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, 2f, _agent.areaMask))
+                    continue;
+
+                if ((hit.position - transform.position).sqrMagnitude < 2.25f)
+                    continue;
+
+                if (!NavMesh.CalculatePath(transform.position, hit.position, _agent.areaMask, path) ||
+                    path.status != NavMeshPathStatus.PathComplete)
+                    continue;
+
+                if (MoveTo(hit.position))
+                {
+                    ResetPatrolProgress();
+                    return;
+                }
+            }
+
+            MoveTo(_searchCenter);
+            ResetPatrolProgress();
         }
 
         private void RetreatFromCheckedHidingSpot()
@@ -977,12 +1180,12 @@ private bool TryWanderNearby()
                 ? eyePoint.position
                 : transform.position + Vector3.up * 1.5f;
 
-            Vector3 target = playerEye != null
+            Vector3 eye = playerEye != null
                 ? playerEye.position
                 : player.position + Vector3.up * 1.5f;
 
-            Vector3 direction = target - origin;
-            float distance = direction.magnitude;
+            Vector3 toPlayer = eye - origin;
+            float distance = toPlayer.magnitude;
 
             float effectiveVisionRange = threat.VisionRange;
 
@@ -998,29 +1201,67 @@ private bool TryWanderNearby()
                 return false;
             }
 
-            if (Vector3.Angle(
-                    transform.forward, direction) >
-                fieldOfView * 0.5f)
+            // FOV is measured on the horizontal plane only, so height
+            // differences between the eyes don't eat into the cone.
+            // While chasing, the agent faces its next path corner rather
+            // than the player, so a wider cone is used.
+            float fov = _state == GhostState.Hunt ? huntFieldOfView
+                      : _state == GhostState.Search ||
+                        _state == GhostState.Investigate ? alertFieldOfView
+                      : fieldOfView;
+
+            Vector3 flatDir = toPlayer; flatDir.y = 0f;
+            Vector3 flatFwd = transform.forward; flatFwd.y = 0f;
+            float flatDistance = flatDir.magnitude;
+
+            if (flatDistance > closeAwarenessRadius &&
+                fov < 360f &&
+                flatDir.sqrMagnitude > 0.0001f &&
+                Vector3.Angle(flatFwd, flatDir) > fov * 0.5f)
             {
                 return false;
             }
 
-            if (Physics.Raycast(
-                    origin,
-                    direction.normalized,
-                    out RaycastHit hit,
-                    distance,
-                    visionMask,
-                    QueryTriggerInteraction.Ignore))
+            // Several points on the body: one blocked ray (door frame,
+            // a prop's edge) no longer hides the whole player.
+            Vector3 feet = player.position;
+            if (HasLineOfSight(origin, eye)) return true;
+            if (HasLineOfSight(origin, Vector3.Lerp(feet, eye, 0.55f))) return true;
+            if (HasLineOfSight(origin, Vector3.Lerp(feet, eye, 0.2f))) return true;
+            return false;
+        }
+
+        private bool HasLineOfSight(Vector3 origin, Vector3 target)
+        {
+            Vector3 direction = target - origin;
+            float distance = direction.magnitude;
+            if (distance <= 0.01f)
+                return true;
+
+            int count = Physics.RaycastNonAlloc(
+                origin, direction / distance, _visionHits,
+                distance, visionMask, QueryTriggerInteraction.Ignore);
+
+            float nearest = float.PositiveInfinity;
+            Transform nearestHit = null;
+
+            for (int i = 0; i < count; i++)
             {
-                if (hit.transform != player &&
-                    !hit.transform.IsChildOf(player))
+                Transform t = _visionHits[i].transform;
+                // Ignore the ghost's own body colliders.
+                if (t == transform || t.IsChildOf(transform))
+                    continue;
+
+                if (_visionHits[i].distance < nearest)
                 {
-                    return false;
+                    nearest = _visionHits[i].distance;
+                    nearestHit = t;
                 }
             }
 
-            return true;
+            return nearestHit == null ||
+                   nearestHit == player ||
+                   nearestHit.IsChildOf(player);
         }
 
         private void CapturePlayer()
@@ -1085,104 +1326,45 @@ private bool TryWanderNearby()
             EnterStalk();
         }
         
-private bool TryWarpToReversedFateSpawn()
-{
-    if (player == null ||
-        !_agent.isOnNavMesh)
-    {
-        return false;
-    }
 
-    if (!NavMesh.SamplePosition(
-        player.position,
-        out NavMeshHit playerHit,
-        3f,
-        _agent.areaMask))
-    {
-        return false;
-    }
-
-    Vector3 bestPosition = transform.position;
-    float longestPath = -1f;
-
-    NavMeshPath path = new NavMeshPath();
-
-    // Find a manually placed spawn with a
-    // complete path of at least 15 metres.
-    if (spawnPoints != null)
-    {
-        foreach (Transform spawn in spawnPoints)
+        public void ActivateDevilReversed(
+            float duration,
+            float multiplier)
         {
-            if (spawn == null)
-                continue;
+            _devilSpeedBoostUntil =
+                Time.time + Mathf.Max(0f, duration);
 
-            if (!NavMesh.SamplePosition(
-                spawn.position,
-                out NavMeshHit spawnHit,
-                2f,
-                _agent.areaMask))
+            _devilSpeedMultiplier =
+                Mathf.Max(1f, multiplier);
+
+            // Alert the ghost without teleporting it.
+            // Preserve Assault during the final ritual.
+            if (_awake &&
+                _agent != null &&
+                _agent.isOnNavMesh &&
+                _state != GhostState.Banished &&
+                _state != GhostState.Assault)
             {
-                continue;
+                EnterHunt(true);
             }
 
-            if (!NavMesh.CalculatePath(
-                    spawnHit.position,
-                    playerHit.position,
-                    _agent.areaMask,
-                    path) ||
-                path.status != NavMeshPathStatus.PathComplete)
-            {
-                continue;
-            }
-
-            float length = 0f;
-
-            for (int i = 1; i < path.corners.Length; i++)
-            {
-                length += Vector3.Distance(
-                    path.corners[i - 1],
-                    path.corners[i]);
-            }
-
-            if (length >= 15f && length > longestPath)
-            {
-                longestPath = length;
-                bestPosition = spawnHit.position;
-            }
-        }
-    }
-
-    if (longestPath >= 15f)
-        return _agent.Warp(bestPosition);
-
-    // If already safely distant, don't teleport.
-    if (NavMesh.CalculatePath(
-            transform.position,
-            playerHit.position,
-            _agent.areaMask,
-            path) &&
-        path.status == NavMeshPathStatus.PathComplete)
-    {
-        float currentPathLength = 0f;
-
-        for (int i = 1; i < path.corners.Length; i++)
-        {
-            currentPathLength += Vector3.Distance(
-                path.corners[i - 1],
-                path.corners[i]);
+            Debug.Log(
+                "[GHOST] Devil Reversed: boosted speed, " +
+                "forced hunt from current position.");
         }
 
-        if (currentPathLength >= 15f)
-            return true;
-    }
-
-    return false;
-}
-
+        
         private void OnFateResolved(FateOutcome outcome)
         {
-            if (!_awake)
+            RunState run = GameRunManager.Run;
+
+            // This event handles Wheel of Fortune only.
+            if (!_awake ||
+                run == null ||
+                run.majorCardID != "WheelOfFortune")
+            {
                 return;
+            }
 
             if (outcome == FateOutcome.Upright)
             {
@@ -1191,35 +1373,22 @@ private bool TryWarpToReversedFateSpawn()
                 SetState(GhostState.Banished);
 
                 Debug.Log(
-                    "[GHOST] Wheel of Fortune UPRIGHT: " +
-                    "Banished for 30 seconds.");
+                    "[GHOST] Wheel Upright: " +
+                    "banished for 30 seconds.");
             }
             else if (outcome == FateOutcome.Reversed)
             {
-                if (TryWarpToReversedFateSpawn())
-                {
-                    EnterHunt(true);
+                // Hunt from the current location.
+                EnterHunt(true);
 
-                    // Override the normal three-second
-                    // forced knowledge with five seconds.
-                    _forcedKnowledgeUntil = Time.time + 5f;
+                _forcedKnowledgeUntil = Time.time + 5f;
 
-                    Debug.Log(
-                        "[GHOST] Wheel of Fortune REVERSED: " +
-                        "Forced Hunt with 5s player knowledge.");
-                }
-                else
-                {
-                    // Don't teleport unfairly close to the player.
-                    Debug.LogWarning(
-                        "[GHOST] No reachable spawn >= 15m away. " +
-                        "Using Stalk instead of an unfair teleport.");
-
-                    EnterStalk();
-                }
+                Debug.Log(
+                    "[GHOST] Wheel Reversed: forced hunt " +
+                    "from current position.");
             }
         }
-
+        
         
         private void UpdateAssault(bool seesPlayer)
         {

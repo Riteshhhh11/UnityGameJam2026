@@ -42,6 +42,33 @@ namespace LuckyNumber
         public bool SilentSprint { get; set; }
         public float ExtraHearingRadius { get; set; }
         public float DrainMultiplier { get; set; } = 1f;
+        
+        private float _devilUnlimitedUntil;
+        private float _devilNoRegenUntil;
+        private float _devilSprintMultiplier = 1f;
+
+        public void ActivateDevilUpright(
+            float seconds,
+            float speedMultiplier)
+        {
+            _devilUnlimitedUntil =
+                Time.time + Mathf.Max(0f, seconds);
+
+            _devilSprintMultiplier =
+                Mathf.Max(1f, speedMultiplier);
+
+            Debug.Log(
+                "[STAMINA] Devil Upright activated.");
+        }
+
+        public void ActivateDevilReversed(float seconds)
+        {
+            _devilNoRegenUntil =
+                Time.time + Mathf.Max(0f, seconds);
+
+            Debug.Log(
+                "[STAMINA] Devil Reversed activated.");
+        }
 
         private void Awake()
         {
@@ -52,6 +79,7 @@ namespace LuckyNumber
             _current = maxStaminaSeconds;
         }
 
+        
         private void Update()
         {
             if (_fps == null || _input == null)
@@ -60,9 +88,15 @@ namespace LuckyNumber
             RunState run = GameRunManager.Run;
 
             bool gameplay = run != null &&
-                (run.Phase == RunPhase.Preparation ||
-                 run.Phase == RunPhase.Haunting ||
-                 run.Phase == RunPhase.Exorcism);
+                            (run.Phase == RunPhase.Preparation ||
+                             run.Phase == RunPhase.Haunting ||
+                             run.Phase == RunPhase.Exorcism);
+
+            bool devilUnlimited =
+                Time.time < _devilUnlimitedUntil;
+
+            bool devilRegenBlocked =
+                Time.time < _devilNoRegenUntil;
 
             bool moving = _input.move.sqrMagnitude > 0.01f;
 
@@ -74,17 +108,19 @@ namespace LuckyNumber
 
             if (_exhausted &&
                 _current >= Mathf.Min(
-                    recoverToSprintAt, maxStaminaSeconds))
+                    recoverToSprintAt,
+                    maxStaminaSeconds))
             {
                 _exhausted = false;
             }
 
             IsSprinting =
                 wantsSprint &&
-                !_exhausted &&
-                _current > 0f;
+                (devilUnlimited ||
+                 (!_exhausted && _current > 0f));
 
-            if (IsSprinting)
+            // Unlimited sprint skips stamina consumption.
+            if (IsSprinting && !devilUnlimited)
             {
                 _current = Mathf.Max(
                     0f,
@@ -98,19 +134,23 @@ namespace LuckyNumber
                     IsSprinting = false;
                 }
             }
-            else
+            // Reversed blocks regeneration while active.
+            else if (!IsSprinting && !devilRegenBlocked)
             {
                 _current = Mathf.Min(
                     maxStaminaSeconds,
-                    _current + Time.deltaTime * regenPerSecond);
+                    _current +
+                    Time.deltaTime * regenPerSecond);
             }
 
-            // Starter Assets reads SprintSpeed
-            // in its own Update.
+            // Keep Starter Assets movement unchanged
+            // outside The Devil's temporary effect.
             _fps.SprintSpeed = IsSprinting
-                ? _originalSprintSpeed
+                ? _originalSprintSpeed *
+                  (devilUnlimited ? _devilSprintMultiplier : 1f)
                 : _fps.MoveSpeed;
         }
+
 
         public void Refill()
         {
@@ -122,8 +162,13 @@ namespace LuckyNumber
 
         public void ResetForRun()
         {
-            Refill();
+            
+            _devilUnlimitedUntil = 0f;
+            _devilNoRegenUntil = 0f;
+            _devilSprintMultiplier = 1f;
 
+            Refill();
+            
             SilentSprint = false;
             ExtraHearingRadius = 0f;
             DrainMultiplier = 1f;

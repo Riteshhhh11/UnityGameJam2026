@@ -22,6 +22,7 @@ namespace LuckyNumber
         [SerializeField] private Image cardFrame;
         [SerializeField] private Image cardArtwork;
         [SerializeField] private Sprite wheelOfFortuneSprite;
+        [SerializeField] private Sprite devilSprite;
         [SerializeField] private Image shadeOverlay;
         [SerializeField] private CanvasGroup readyGlow;
 
@@ -131,6 +132,7 @@ namespace LuckyNumber
             _shownOutcome = FateOutcome.Unrolled;
 
             ResetCardVisuals();
+            UpdateSelectedMajorArtwork(run);
         }
 
         private void Update()
@@ -142,6 +144,12 @@ namespace LuckyNumber
                 SetVisible(false);
                 return;
             }
+            
+            if (!_majorConsumed && !_isBurning && !_isFlipping)
+            {
+                UpdateSelectedMajorArtwork(run);
+            }
+
 
             bool gameplay =
                 run.Phase == RunPhase.Preparation ||
@@ -624,6 +632,29 @@ namespace LuckyNumber
                 tarotHolderBacking.alpha = visible ? 1f : 0f;
                 tarotHolderBacking.interactable = false;
                 tarotHolderBacking.blocksRaycasts = false;
+            }
+        }
+        
+        private void UpdateSelectedMajorArtwork(RunState run)
+        {
+            if (run == null || cardArtwork == null)
+                return;
+
+            Sprite selectedSprite = null;
+
+            if (run.majorCardID == "WheelOfFortune")
+            {
+                selectedSprite = wheelOfFortuneSprite;
+            }
+            else if (run.majorCardID == "TheDevil")
+            {
+                selectedSprite = devilSprite;
+            }
+
+            if (selectedSprite != null &&
+                cardArtwork.sprite != selectedSprite)
+            {
+                cardArtwork.sprite = selectedSprite;
             }
         }
 

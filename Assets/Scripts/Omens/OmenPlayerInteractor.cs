@@ -9,6 +9,14 @@ namespace LuckyNumber
     {
         [Header("Player References")]
         [SerializeField] private Camera playerCamera;
+        // In a browser, Esc is reserved for releasing the mouse lock,
+        // so the game never reliably receives it. Only advertise RMB there.
+#if UNITY_WEBGL && !UNITY_EDITOR
+        private const string LeaveKeyLabel = "[RMB]";
+#else
+        private const string LeaveKeyLabel = "[RMB/Esc]";
+#endif
+
         [SerializeField] private StarterAssetsInputs starterInput;
         [SerializeField] private OmenCollectionBuffer collection;
         [SerializeField] private MinorArcanaEffects minorArcanaEffects;
@@ -520,8 +528,8 @@ namespace LuckyNumber
                 inspectionDescription.text = omen.Description;
             }
             SetPrompt(fromInventory
-                ? "[RMB/Esc] Close item  |  Mouse: Rotate  |  Scroll: Zoom"
-                : "[E] Collect  |  [RMB/Esc] Leave\n" +
+                ? LeaveKeyLabel + " Close item  |  Mouse: Rotate  |  Scroll: Zoom"
+                : "[E] Collect  |  " + LeaveKeyLabel + " Leave\n" +
                   "Mouse: Rotate  |  Scroll: Zoom");
             GameEvents.RaiseInspectionViewChanged(true);
             Debug.Log(
@@ -554,7 +562,7 @@ namespace LuckyNumber
                 if (exitPressed)
                 {
                     _swapPending = false;
-                    SetPrompt("[E] Collect  |  [RMB/Esc] Leave");
+                    SetPrompt("[E] Collect  |  " + LeaveKeyLabel + " Leave");
                     return;
                 }
 

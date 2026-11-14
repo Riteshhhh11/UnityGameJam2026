@@ -200,10 +200,8 @@ namespace LuckyNumber
             return
                 $"TIME SURVIVED       {run.FormattedTime}\n\n" +
                 $"LUCKY NUMBER        {run.luckyNumber}\n\n" +
-                $"CORRECT OMEN IDS    {correctOmens}\n\n" +
-                $"OMENS INSPECTED     {run.omensInspected}/9\n\n" +
                 $"WRONG OFFERINGS     {run.uniqueWrongOfferings}\n\n" +
-                $"WHEEL OF FORTUNE    {fate}";
+                $"MAJOR ARCANA EFFECT    {fate}";
         }
 
         private void DisableGameplayControls()
@@ -286,6 +284,51 @@ namespace LuckyNumber
             }
 
             SceneManager.LoadScene(mainMenuSceneName);
+        }
+
+        /// <summary>
+        /// Hook this to the results screen's "Main Menu" button (OnClick).
+        /// Loads the scene named in Main Menu Scene Name; if that is blank,
+        /// loads build index 0 (put the main menu first in Build Settings).
+        /// </summary>
+        public void GoToMainMenu()
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            StopAllCoroutines();
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (!string.IsNullOrWhiteSpace(mainMenuSceneName))
+            {
+                if (Application.CanStreamedLevelBeLoaded(mainMenuSceneName))
+                {
+                    SceneManager.LoadScene(mainMenuSceneName);
+                    return;
+                }
+
+                Debug.LogWarning(
+                    $"[RESULTS] Menu scene '{mainMenuSceneName}' is not in " +
+                    "Build Settings. Falling back to build index 0.");
+            }
+
+            if (SceneManager.sceneCountInBuildSettings == 0)
+            {
+                Debug.LogError(
+                    "[RESULTS] No scenes in Build Settings. " +
+                    "Add the main menu scene first.");
+                return;
+            }
+
+            if (SceneManager.GetActiveScene().buildIndex == 0)
+            {
+                Debug.LogWarning(
+                    "[RESULTS] Build index 0 is this game scene, not the menu. " +
+                    "Set Main Menu Scene Name or move the menu to index 0.");
+            }
+
+            SceneManager.LoadScene(0);
         }
     }
 }

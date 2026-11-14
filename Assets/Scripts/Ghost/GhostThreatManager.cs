@@ -12,7 +12,8 @@ namespace LuckyNumber
         WrongOffering,
         Inactivity,
         TimeCreep,
-        ReversedFate
+        ReversedFate,
+        DevilBargain
     }
 
     public class GhostThreatManager : MonoBehaviour
@@ -47,8 +48,8 @@ namespace LuckyNumber
         private readonly HashSet<int> _chargedWrongIds = new HashSet<int>();
         
         //values for ghost AI
-        public float PatrolSpeed => Mathf.Lerp(1.6f, 2.4f, NormalizedThreat);
-        public float ChaseSpeed => Mathf.Lerp(1.8f, 2.7f, NormalizedThreat);
+        public float PatrolSpeed => Mathf.Lerp(2.8f, 4f, NormalizedThreat);
+        public float ChaseSpeed => Mathf.Lerp(3.8f, 4.8f, NormalizedThreat);
         public float VisionRange => Mathf.Lerp(10f,18f, NormalizedThreat);
         public float WalkHearingRange => Mathf.Lerp(3f, 6f, NormalizedThreat);
         public float SprintHearingRange => Mathf.Lerp(9f, 15f, NormalizedThreat);
@@ -233,16 +234,35 @@ namespace LuckyNumber
         {
             AddThreat(timeCreepCost, ThreatSource.TimeCreep);
         }
+        
+        public void ApplyDevilBargainCost(int amount)
+        {
+            AddThreat(
+                Mathf.Max(0, amount),
+                ThreatSource.DevilBargain);
+        }
 
+        
         private void OnFateResolved(FateOutcome outcome)
         {
-            if(outcome != FateOutcome.Reversed || _reversedFateCharged || !IsGameplayPhase())
+            RunState run = GameRunManager.Run;
+
+            if (run == null ||
+                run.majorCardID != "WheelOfFortune" ||
+                outcome != FateOutcome.Reversed ||
+                _reversedFateCharged ||
+                !IsGameplayPhase())
             {
                 return;
             }
+
             _reversedFateCharged = true;
-            AddThreat(reversedFateCost, ThreatSource.ReversedFate);
+
+            AddThreat(
+                reversedFateCost,
+                ThreatSource.ReversedFate);
         }
+
 
         private void OnPhaseChanged(RunPhase phase)
         {
